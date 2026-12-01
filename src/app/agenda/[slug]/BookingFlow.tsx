@@ -7,6 +7,23 @@ type Service = { id: string; name: string; description: string | null; price: nu
 type WorkingHour = { dayOfWeek: number; startTime: string; endTime: string; lunchStart: string | null; lunchEnd: string | null };
 
 const STEPS = ["Serviço", "Data", "Horário", "Seus dados", "Confirmação"];
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const MONTHS_PT = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+
+function serviceEmoji(name: string) {
+  const n = name.toLowerCase();
+  if (n.includes("gel")) return "💅";
+  if (n.includes("fibra") || n.includes("acrílico") || n.includes("acrilico")) return "✨";
+  if (n.includes("encapsul")) return "💎";
+  if (n.includes("baby boomer") || n.includes("ombré") || n.includes("ombre")) return "🌸";
+  if (n.includes("manutenção") || n.includes("manutencao")) return "🔧";
+  if (n.includes("remoção") || n.includes("remocao")) return "🧹";
+  if (n.includes("nail art") || n.includes("arte")) return "🎨";
+  if (n.includes("spa") || n.includes("hidratação")) return "🌿";
+  if (n.includes("francesa")) return "🤍";
+  if (n.includes("cutilagem") || n.includes("manicure")) return "💆";
+  return "💅";
+}
 
 export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName }: {
   userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string;
@@ -34,7 +51,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   }, [selectedService, selectedDate, userId]);
 
   function getDaysInMonth(year: number, month: number) {
-    const days = [];
+    const days: Date[] = [];
     const date = new Date(year, month, 1);
     while (date.getMonth() === month) { days.push(new Date(date)); date.setDate(date.getDate() + 1); }
     return days;
@@ -58,12 +75,28 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   }
 
   // Shared styles
-  const card: React.CSSProperties = { background: "white", borderRadius: 20, border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" };
-  const lbl: React.CSSProperties = { display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 6 };
-  const inp = (f: string): React.CSSProperties => ({ width: "100%", background: "#FBF5F7", borderRadius: 12, padding: "11px 14px", fontSize: "0.875rem", color: "#2D2A2B", fontFamily: "inherit", outline: "none", border: focused === f ? "1.5px solid #C97B8E" : "1.5px solid #EDD8DC", boxShadow: focused === f ? "0 0 0 3px rgba(201,123,142,0.12)" : "none", transition: "all 0.2s", boxSizing: "border-box" });
+  const inp = (f: string): React.CSSProperties => ({ width: "100%", background: "#FBF5F7", borderRadius: 14, padding: "13px 16px", fontSize: "1rem", color: "#2D2A2B", fontFamily: "inherit", outline: "none", border: focused === f ? "2px solid #C97B8E" : "2px solid #EDD8DC", boxShadow: focused === f ? "0 0 0 4px rgba(201,123,142,0.12)" : "none", transition: "all 0.2s", boxSizing: "border-box" });
   const fp = (f: string) => ({ onFocus: () => setFocused(f), onBlur: () => setFocused(null) });
-  const primaryBtn: React.CSSProperties = { width: "100%", padding: "13px", borderRadius: 14, border: "none", background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.95rem", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" };
-  const backBtn: React.CSSProperties = { background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: "1.3rem", padding: "4px 8px", lineHeight: 1 };
+  const lbl: React.CSSProperties = { display: "block", fontSize: "0.75rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.6px", marginBottom: 7 };
+
+  if (services.length === 0) {
+    return (
+      <div style={{ background: "white", borderRadius: 24, padding: "48px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+        <div style={{ fontSize: 56, marginBottom: 16 }}>💅</div>
+        <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.4rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 8 }}>Em breve!</h3>
+        <p style={{ color: "#9B8A8F", fontSize: "0.9rem", lineHeight: 1.6 }}>
+          {nailDesignerName} ainda está configurando os serviços.<br />
+          Entre em contato pelo WhatsApp para agendar.
+        </p>
+        {nailDesignerPhone && (
+          <a href={`https://wa.me/55${nailDesignerPhone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 24, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.95rem", padding: "13px 28px", borderRadius: 14, textDecoration: "none", boxShadow: "0 4px 14px rgba(37,211,102,0.3)" }}>
+            💬 Falar no WhatsApp
+          </a>
+        )}
+      </div>
+    );
+  }
 
   if (booked) {
     const dateStr = selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
@@ -71,70 +104,100 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
     const waLink = `https://wa.me/55${nailDesignerPhone.replace(/\D/g, "")}?text=${msg}`;
 
     return (
-      <div style={{ ...card, padding: "40px 24px", textAlign: "center" }}>
-        <div style={{ width: 64, height: 64, background: "#F0FDF4", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: 28 }}>✅</div>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 8 }}>Agendamento realizado!</h2>
-        <p style={{ color: "#9B8A8F", fontSize: "0.875rem", marginBottom: 24 }}>{selectedService!.name} · {selectedDate!.toLocaleDateString("pt-BR")} às {selectedTime}</p>
+      <div style={{ background: "white", borderRadius: 24, padding: "48px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+        <div style={{ width: 72, height: 72, background: "linear-gradient(135deg, #F0FDF4, #DCFCE7)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", fontSize: 32 }}>✅</div>
+        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.7rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 8 }}>Agendamento realizado!</h2>
+        <p style={{ color: "#9B8A8F", fontSize: "0.9rem", marginBottom: 6 }}>{selectedService!.name}</p>
+        <p style={{ color: "#C97B8E", fontWeight: 700, fontSize: "1rem", marginBottom: 28 }}>
+          {selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} às {selectedTime}
+        </p>
         <a href={waLink} target="_blank" rel="noopener noreferrer"
-          style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.95rem", padding: "13px 24px", borderRadius: 14, textDecoration: "none", boxShadow: "0 4px 14px rgba(37,211,102,0.3)" }}>
+          style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
           💬 Confirmar no WhatsApp
         </a>
-        <p style={{ fontSize: "0.75rem", color: "#9B8A8F", marginTop: 16 }}>Envie o comprovante para a nail designer confirmar seu horário.</p>
+        <p style={{ fontSize: "0.78rem", color: "#C0AEB3", marginTop: 16 }}>Envie para a nail designer confirmar seu horário.</p>
       </div>
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* Progress bar */}
-      <div style={{ display: "flex", gap: 4 }}>
-        {STEPS.map((s, i) => (
-          <div key={s} style={{ flex: 1, height: 4, borderRadius: 100, background: i <= step ? "#C97B8E" : "#F3E5E8", transition: "background 0.3s" }} />
-        ))}
-      </div>
-      <p style={{ fontSize: "0.82rem", color: "#9B8A8F", fontWeight: 600 }}>Passo {step + 1} de {STEPS.length}: {STEPS[step]}</p>
-
-      {/* Step 0: Serviço */}
-      {step === 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Escolha o serviço</h2>
-          {services.length === 0 && <p style={{ color: "#9B8A8F", textAlign: "center", padding: "32px 0" }}>Nenhum serviço disponível no momento.</p>}
-          {services.map((s) => (
-            <button key={s.id} onClick={() => { setSelectedService(s); setStep(1); }} style={{ ...card, padding: "16px", textAlign: "left", cursor: "pointer", border: selectedService?.id === s.id ? "2px solid #C97B8E" : "1px solid #F0E0E5", width: "100%", background: "white", fontFamily: "inherit" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.95rem" }}>{s.name}</div>
-                  {s.description && <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 4 }}>{s.description}</div>}
-                </div>
-                <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <div style={{ fontWeight: 700, color: "#C97B8E", fontSize: "1.05rem" }}>{formatCurrency(s.price)}</div>
-                  <div style={{ fontSize: "0.73rem", color: "#9B8A8F", marginTop: 2 }}>⏱ {s.duration} min</div>
-                </div>
-              </div>
-            </button>
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      {/* Progress */}
+      <div>
+        <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+          {STEPS.map((s, i) => (
+            <div key={s} style={{ flex: 1, height: 5, borderRadius: 100, background: i < step ? "#C97B8E" : i === step ? "linear-gradient(90deg,#C97B8E,#E8A0B0)" : "#F3E5E8", transition: "background 0.4s" }} />
           ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          {STEPS.map((s, i) => (
+            <span key={s} style={{ fontSize: "0.68rem", fontWeight: i === step ? 700 : 400, color: i <= step ? "#C97B8E" : "#C0AEB3", flex: 1, textAlign: "center" }}>{s}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* ── STEP 0: Serviços ── */}
+      {step === 0 && (
+        <div>
+          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.6rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 6 }}>Escolha o serviço</h2>
+          <p style={{ color: "#9B8A8F", fontSize: "0.85rem", marginBottom: 20 }}>{services.length} serviço{services.length !== 1 ? "s" : ""} disponível{services.length !== 1 ? "is" : ""}</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {services.map((s) => {
+              const emoji = serviceEmoji(s.name);
+              const isSelected = selectedService?.id === s.id;
+              return (
+                <button key={s.id} onClick={() => { setSelectedService(s); setStep(1); }}
+                  style={{ background: isSelected ? "linear-gradient(135deg, #FEF0F3, #F9E8EC)" : "white", borderRadius: 20, padding: "18px 20px", textAlign: "left", cursor: "pointer", border: isSelected ? "2px solid #C97B8E" : "2px solid #F0E0E5", width: "100%", fontFamily: "inherit", boxShadow: isSelected ? "0 4px 20px rgba(201,123,142,0.2)" : "0 2px 10px rgba(0,0,0,0.04)", transition: "all 0.2s" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                    <div style={{ width: 54, height: 54, borderRadius: 16, background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0, border: "1px solid #EDD8DC" }}>
+                      {emoji}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "1rem", marginBottom: 3 }}>{s.name}</div>
+                      {s.description && <div style={{ fontSize: "0.78rem", color: "#9B8A8F", lineHeight: 1.4 }}>{s.description}</div>}
+                      <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+                        <span style={{ fontSize: "0.73rem", color: "#C0AEB3", display: "flex", alignItems: "center", gap: 3 }}>⏱ {s.duration} min</span>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right", flexShrink: 0 }}>
+                      <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#C97B8E", fontSize: "1.2rem" }}>{formatCurrency(s.price)}</div>
+                      <div style={{ marginTop: 8, background: isSelected ? "#C97B8E" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontSize: "0.72rem", fontWeight: 700, padding: "4px 12px", borderRadius: 100, display: "inline-block" }}>
+                        Agendar →
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* Step 1: Data */}
+      {/* ── STEP 1: Data ── */}
       {step === 1 && (
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <button onClick={() => setStep(0)} style={backBtn}>‹</button>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Escolha a data</h2>
-          </div>
-          <div style={{ ...card, padding: 20 }}>
-            {/* Month nav */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <button onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); }} style={{ background: "none", border: "1px solid #EDD8DC", borderRadius: 10, width: 36, height: 36, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F" }}>‹</button>
-              <span style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.95rem", textTransform: "capitalize" }}>
-                {new Date(calYear, calMonth).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-              </span>
-              <button onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); } else setCalMonth(m => m + 1); }} style={{ background: "none", border: "1px solid #EDD8DC", borderRadius: 10, width: 36, height: 36, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F" }}>›</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <button onClick={() => setStep(0)} style={{ background: "white", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
+            <div>
+              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B", lineHeight: 1 }}>Escolha a data</h2>
+              <p style={{ fontSize: "0.8rem", color: "#9B8A8F", marginTop: 3 }}>{selectedService?.name}</p>
             </div>
-            {/* Day labels */}
+          </div>
+          <div style={{ background: "white", borderRadius: 24, padding: "24px 20px", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+            {/* Month navigation */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <button onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); }}
+                style={{ background: "none", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.2rem", color: "#9B8A8F" }}>‹</button>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "1.05rem" }}>{MONTHS_PT[calMonth]}</div>
+                <div style={{ fontSize: "0.8rem", color: "#9B8A8F" }}>{calYear}</div>
+              </div>
+              <button onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); } else setCalMonth(m => m + 1); }}
+                style={{ background: "none", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.2rem", color: "#9B8A8F" }}>›</button>
+            </div>
+            {/* Weekday headers */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 8 }}>
-              {["D","S","T","Q","Q","S","S"].map((d, i) => <div key={i} style={{ textAlign: "center", fontSize: "0.72rem", fontWeight: 700, color: "#C0AEB3", padding: "4px 0" }}>{d}</div>)}
+              {WEEKDAYS.map((d) => <div key={d} style={{ textAlign: "center", fontSize: "0.72rem", fontWeight: 700, color: "#C0AEB3", padding: "4px 0" }}>{d}</div>)}
             </div>
             {/* Days */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
@@ -143,103 +206,149 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                 const isPast = day < today;
                 const isWorkday = workingDays.includes(day.getDay());
                 const isSelected = selectedDate?.toDateString() === day.toDateString();
+                const isToday = day.toDateString() === today.toDateString();
                 const disabled = isPast || !isWorkday;
                 return (
                   <button key={day.toISOString()} disabled={disabled} onClick={() => { setSelectedDate(day); setSelectedTime(null); setStep(2); }}
-                    style={{ aspectRatio: "1", borderRadius: 10, border: "none", fontSize: "0.875rem", fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit", background: isSelected ? "#C97B8E" : "transparent", color: isSelected ? "white" : disabled ? "#EDD8DC" : "#2D2A2B", transition: "all 0.15s" }}>
+                    style={{ aspectRatio: "1", borderRadius: 12, border: isToday && !isSelected ? "2px solid #EDD8DC" : "none", fontSize: "0.9rem", fontWeight: isSelected || isToday ? 700 : 500, cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit", background: isSelected ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "transparent", color: isSelected ? "white" : disabled ? "#EDD8DC" : isWorkday ? "#2D2A2B" : "#C0AEB3", boxShadow: isSelected ? "0 4px 12px rgba(201,123,142,0.4)" : "none", transition: "all 0.15s" }}>
                     {day.getDate()}
                   </button>
                 );
               })}
             </div>
+            <div style={{ marginTop: 16, display: "flex", gap: 16, justifyContent: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9B8A8F" }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#C97B8E" }} /> Disponível
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.72rem", color: "#9B8A8F" }}>
+                <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#EDD8DC" }} /> Indisponível
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Step 2: Horário */}
+      {/* ── STEP 2: Horário ── */}
       {step === 2 && (
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-            <button onClick={() => setStep(1)} style={backBtn}>‹</button>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Escolha o horário</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+            <button onClick={() => setStep(1)} style={{ background: "white", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
+            <div>
+              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B", lineHeight: 1 }}>Escolha o horário</h2>
+              <p style={{ fontSize: "0.8rem", color: "#9B8A8F", marginTop: 3, textTransform: "capitalize" }}>
+                {selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+              </p>
+            </div>
           </div>
-          <p style={{ fontSize: "0.85rem", color: "#9B8A8F", marginBottom: 16, textTransform: "capitalize" }}>
-            {selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
-          </p>
-          {loadingTimes ? (
-            <p style={{ color: "#9B8A8F", textAlign: "center", padding: "32px 0" }}>Carregando horários...</p>
-          ) : availableTimes.length === 0 ? (
-            <div style={{ ...card, padding: "32px 20px", textAlign: "center" }}>
-              <div style={{ fontSize: 32, marginBottom: 8 }}>😔</div>
-              <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>Nenhum horário disponível neste dia.</p>
-            </div>
-          ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-              {availableTimes.map((time) => (
-                <button key={time} onClick={() => { setSelectedTime(time); setStep(3); }}
-                  style={{ padding: "12px 8px", borderRadius: 12, fontWeight: 600, fontSize: "0.9rem", cursor: "pointer", fontFamily: "inherit", border: selectedTime === time ? "none" : "1px solid #F0E0E5", background: selectedTime === time ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "white", color: selectedTime === time ? "white" : "#2D2A2B", boxShadow: selectedTime === time ? "0 4px 14px rgba(201,123,142,0.3)" : "none", transition: "all 0.15s" }}>
-                  {time}
-                </button>
-              ))}
-            </div>
-          )}
+          <div style={{ background: "white", borderRadius: 24, padding: "24px 20px", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)", marginTop: 16 }}>
+            {loadingTimes ? (
+              <div style={{ textAlign: "center", padding: "32px 0", color: "#9B8A8F" }}>
+                <div style={{ fontSize: 32, marginBottom: 12, animation: "spin 1s linear infinite" }}>⏳</div>
+                <p>Carregando horários...</p>
+              </div>
+            ) : availableTimes.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "32px 0" }}>
+                <div style={{ fontSize: 40, marginBottom: 12 }}>😔</div>
+                <p style={{ color: "#9B8A8F", fontWeight: 600, marginBottom: 4 }}>Nenhum horário disponível</p>
+                <p style={{ color: "#C0AEB3", fontSize: "0.85rem" }}>Escolha outro dia</p>
+                <button onClick={() => setStep(1)} style={{ marginTop: 16, background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit" }}>← Voltar ao calendário</button>
+              </div>
+            ) : (
+              <>
+                <p style={{ fontSize: "0.82rem", color: "#9B8A8F", marginBottom: 16, fontWeight: 600 }}>{availableTimes.length} horário{availableTimes.length !== 1 ? "s" : ""} disponível{availableTimes.length !== 1 ? "is" : ""}</p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                  {availableTimes.map((time) => {
+                    const isSelected = selectedTime === time;
+                    return (
+                      <button key={time} onClick={() => { setSelectedTime(time); setStep(3); }}
+                        style={{ padding: "14px 8px", borderRadius: 14, fontWeight: 700, fontSize: "1rem", cursor: "pointer", fontFamily: "inherit", border: "none", background: isSelected ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "#FBF5F7", color: isSelected ? "white" : "#2D2A2B", boxShadow: isSelected ? "0 4px 14px rgba(201,123,142,0.4)" : "none", transition: "all 0.15s" }}>
+                        {time}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Step 3: Seus dados */}
+      {/* ── STEP 3: Dados ── */}
       {step === 3 && (
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <button onClick={() => setStep(2)} style={backBtn}>‹</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <button onClick={() => setStep(2)} style={{ background: "white", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Seus dados</h2>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {/* Mini summary */}
+          <div style={{ background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", borderRadius: 16, padding: "14px 16px", border: "1px solid #EDD8DC", marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>{selectedService!.name}</div>
+              <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2, textTransform: "capitalize" }}>
+                {selectedDate!.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" })} às {selectedTime}
+              </div>
+            </div>
+            <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#C97B8E", fontSize: "1.1rem" }}>{formatCurrency(selectedService!.price)}</div>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div>
               <label style={lbl}>Nome completo *</label>
-              <input value={clientInfo.name} onChange={(e) => setClientInfo({ ...clientInfo, name: e.target.value })} style={inp("name")} {...fp("name")} placeholder="Seu nome" />
+              <input value={clientInfo.name} onChange={(e) => setClientInfo({ ...clientInfo, name: e.target.value })} style={inp("name")} {...fp("name")} placeholder="Seu nome completo" />
             </div>
             <div>
               <label style={lbl}>WhatsApp *</label>
-              <input value={clientInfo.phone} onChange={(e) => setClientInfo({ ...clientInfo, phone: e.target.value })} style={inp("phone")} {...fp("phone")} placeholder="(11) 99999-9999" />
+              <input value={clientInfo.phone} onChange={(e) => setClientInfo({ ...clientInfo, phone: e.target.value })} style={inp("phone")} {...fp("phone")} placeholder="(11) 99999-9999" type="tel" />
             </div>
             <div>
               <label style={lbl}>Observações (opcional)</label>
-              <textarea value={clientInfo.notes} onChange={(e) => setClientInfo({ ...clientInfo, notes: e.target.value })} style={{ ...inp("notes"), resize: "none", height: 80 }} {...fp("notes")} placeholder="Ex: unha quebrada, alergia a..." />
+              <textarea value={clientInfo.notes} onChange={(e) => setClientInfo({ ...clientInfo, notes: e.target.value })} style={{ ...inp("notes"), resize: "none", height: 90 }} {...fp("notes")} placeholder="Ex: preferências, alergias, histórico..." />
             </div>
             <button onClick={() => { if (clientInfo.name && clientInfo.phone) setStep(4); }} disabled={!clientInfo.name || !clientInfo.phone}
-              style={{ ...primaryBtn, opacity: !clientInfo.name || !clientInfo.phone ? 0.5 : 1, cursor: !clientInfo.name || !clientInfo.phone ? "not-allowed" : "pointer" }}>
+              style={{ padding: "15px", borderRadius: 16, border: "none", background: clientInfo.name && clientInfo.phone ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "#EDD8DC", color: "white", fontWeight: 700, fontSize: "1rem", cursor: clientInfo.name && clientInfo.phone ? "pointer" : "not-allowed", fontFamily: "inherit", boxShadow: clientInfo.name && clientInfo.phone ? "0 4px 20px rgba(201,123,142,0.35)" : "none", transition: "all 0.2s" }}>
               Continuar →
             </button>
           </div>
         </div>
       )}
 
-      {/* Step 4: Confirmação */}
+      {/* ── STEP 4: Confirmação ── */}
       {step === 4 && (
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <button onClick={() => setStep(3)} style={backBtn}>‹</button>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <button onClick={() => setStep(3)} style={{ background: "white", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
             <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Confirmar agendamento</h2>
           </div>
-          <div style={{ ...card, padding: "20px", marginBottom: 20 }}>
-            {[
-              { label: "Serviço", value: selectedService!.name },
-              { label: "Data", value: selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) },
-              { label: "Horário", value: selectedTime! },
-              { label: "Duração", value: `${selectedService!.duration} minutos` },
-              { label: "Valor", value: formatCurrency(selectedService!.price) },
-              { label: "Nome", value: clientInfo.name },
-              { label: "WhatsApp", value: formatPhone(clientInfo.phone) },
-            ].map(({ label, value }, i, arr) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", padding: "10px 0", borderBottom: i < arr.length - 1 ? "1px solid #F3E5E8" : "none" }}>
-                <span style={{ fontSize: "0.82rem", color: "#9B8A8F" }}>{label}</span>
-                <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#2D2A2B", textAlign: "right", maxWidth: "60%", textTransform: "capitalize" }}>{value}</span>
-              </div>
-            ))}
+          <div style={{ background: "white", borderRadius: 24, overflow: "hidden", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)", marginBottom: 20 }}>
+            {/* Header do card */}
+            <div style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", padding: "20px", textAlign: "center" }}>
+              <div style={{ fontSize: 36, marginBottom: 6 }}>{serviceEmoji(selectedService!.name)}</div>
+              <div style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", fontWeight: 700 }}>{selectedService!.name}</div>
+              <div style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.85rem", marginTop: 4 }}>{selectedService!.duration} minutos</div>
+            </div>
+            {/* Details */}
+            <div style={{ padding: "20px" }}>
+              {[
+                { icon: "📅", label: "Data", value: selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) },
+                { icon: "⏰", label: "Horário", value: selectedTime! },
+                { icon: "💰", label: "Valor", value: formatCurrency(selectedService!.price) },
+                { icon: "👤", label: "Nome", value: clientInfo.name },
+                { icon: "📱", label: "WhatsApp", value: formatPhone(clientInfo.phone) },
+              ].map(({ icon, label, value }, i, arr) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: i < arr.length - 1 ? "1px solid #F3E5E8" : "none" }}>
+                  <span style={{ fontSize: "1.1rem", width: 24, textAlign: "center" }}>{icon}</span>
+                  <span style={{ fontSize: "0.82rem", color: "#9B8A8F", width: 70, flexShrink: 0 }}>{label}</span>
+                  <span style={{ fontSize: "0.9rem", fontWeight: 600, color: "#2D2A2B", flex: 1, textTransform: label === "Data" ? "capitalize" : "none" }}>{value}</span>
+                </div>
+              ))}
+            </div>
           </div>
-          <button onClick={handleBook} disabled={submitting} style={{ ...primaryBtn, opacity: submitting ? 0.7 : 1 }}>
-            {submitting ? "Agendando..." : "✓ Confirmar agendamento"}
+          <button onClick={handleBook} disabled={submitting}
+            style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
+            {submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento"}
           </button>
+          <p style={{ textAlign: "center", fontSize: "0.75rem", color: "#C0AEB3", marginTop: 10 }}>
+            Após confirmar, você poderá avisar a nail designer pelo WhatsApp.
+          </p>
         </div>
       )}
     </div>
