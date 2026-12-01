@@ -16,6 +16,17 @@ export async function PATCH(req: NextRequest) {
       bio: data.bio,
       address: data.address,
     },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      studioName: true,
+      phone: true,
+      bio: true,
+      address: true,
+      slug: true,
+      avatarUrl: true,
+    },
   });
 
   return NextResponse.json(user);

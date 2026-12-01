@@ -9,26 +9,27 @@ export async function PUT(req: NextRequest) {
   const { workingHours } = await req.json();
   const userId = session.user.id;
 
-  await prisma.workingHours.deleteMany({ where: { userId } });
-
   const activeHours = workingHours.filter((wh: { isActive: boolean }) => wh.isActive);
 
-  if (activeHours.length > 0) {
-    await prisma.workingHours.createMany({
-      data: activeHours.map((wh: {
-        dayOfWeek: number; startTime: string; endTime: string;
-        lunchStart: string | null; lunchEnd: string | null;
-      }) => ({
-        userId,
-        dayOfWeek: wh.dayOfWeek,
-        startTime: wh.startTime,
-        endTime: wh.endTime,
-        lunchStart: wh.lunchStart || null,
-        lunchEnd: wh.lunchEnd || null,
-        isActive: true,
-      })),
-    });
-  }
+  await prisma.$transaction([
+    prisma.workingHours.deleteMany({ where: { userId } }),
+    ...(activeHours.length > 0
+      ? [prisma.workingHours.createMany({
+          data: activeHours.map((wh: {
+            dayOfWeek: number; startTime: string; endTime: string;
+            lunchStart: string | null; lunchEnd: string | null;
+          }) => ({
+            userId,
+            dayOfWeek: wh.dayOfWeek,
+            startTime: wh.startTime,
+            endTime: wh.endTime,
+            lunchStart: wh.lunchStart || null,
+            lunchEnd: wh.lunchEnd || null,
+            isActive: true,
+          })),
+        })]
+      : []),
+  ]);
 
   return NextResponse.json({ success: true });
 }
