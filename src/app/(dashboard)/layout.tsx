@@ -15,14 +15,21 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="min-h-screen bg-[#FDF8F6]">
+    <div style={{ minHeight: "100vh", background: "#FDF8F6", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       {sub.status === "TRIAL" && sub.daysLeft !== undefined && (
         <TrialBanner daysLeft={sub.daysLeft} />
       )}
       <DashboardNav user={session.user} />
-      <main className="pt-16 pb-24 md:pb-8 md:pl-64">
-        <div className="max-w-5xl mx-auto px-4 py-6">{children}</div>
+      <main style={{ paddingTop: 60 }} className="dashboard-main">
+        <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 20px 100px" }}>
+          {children}
+        </div>
       </main>
+      <style>{`
+        @media (min-width: 768px) {
+          .dashboard-main { padding-top: 0 !important; padding-left: 240px; }
+        }
+      `}</style>
     </div>
   );
 }

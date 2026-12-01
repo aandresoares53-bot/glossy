@@ -3,7 +3,6 @@ export const dynamic = 'force-dynamic'
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
-import { Calendar, Users, TrendingUp, Link as LinkIcon, Copy } from "lucide-react";
 import CopyLinkButton from "@/components/shared/CopyLinkButton";
 
 export default async function DashboardPage() {
@@ -14,7 +13,6 @@ export default async function DashboardPage() {
   today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
-
   const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
 
@@ -33,95 +31,143 @@ export default async function DashboardPage() {
 
   const monthRevenue = monthAppointments.reduce((acc, a) => acc + a.price, 0);
   const confirmedToday = todayAppointments.filter((a) => a.status === "CONFIRMED" || a.status === "PENDING").length;
-
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const bookingLink = `${appUrl}/agenda/${user?.slug}`;
 
+  const monthName = today.toLocaleDateString("pt-BR", { month: "long" });
+
+  const stats = [
+    { label: "Hoje", value: confirmedToday, sub: "agendamento" + (confirmedToday !== 1 ? "s" : ""), emoji: "📅", accent: "#C97B8E" },
+    { label: monthName.charAt(0).toUpperCase() + monthName.slice(1), value: formatCurrency(monthRevenue), sub: "faturamento previsto", emoji: "💰", accent: "#7B9EC9" },
+    { label: "Clientes", value: totalClients, sub: "cadastrada" + (totalClients !== 1 ? "s" : ""), emoji: "👥", accent: "#9EC97B" },
+    { label: "No mês", value: monthAppointments.length, sub: "agendamento" + (monthAppointments.length !== 1 ? "s" : ""), emoji: "📊", accent: "#C9A07B" },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      {/* Header */}
       <div>
-        <h1 className="font-display text-3xl text-[#2D2A2B]">
+        <h1 style={{
+          fontFamily: "'Playfair Display', serif",
+          fontSize: "clamp(1.6rem, 4vw, 2.2rem)",
+          fontWeight: 700, color: "#2D2A2B",
+          lineHeight: 1.2, marginBottom: 6,
+        }}>
           Olá, {user?.studioName || user?.name} ✨
         </h1>
-        <p className="text-[#9B8A8F] mt-1">Aqui está o resumo do seu dia</p>
+        <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>
+          {today.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+        </p>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="card-glossy p-5">
-          <div className="flex items-center gap-2 text-[#9B8A8F] text-xs mb-2">
-            <Calendar size={14} />
-            Hoje
+      {/* Stats grid */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }} className="stats-grid">
+        {stats.map((s) => (
+          <div key={s.label} style={{
+            background: "white",
+            borderRadius: 20, padding: "20px 18px",
+            border: "1px solid #F0E0E5",
+            boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
+            position: "relative", overflow: "hidden",
+          }}>
+            <div style={{
+              position: "absolute", top: -16, right: -16,
+              width: 70, height: 70, borderRadius: "50%",
+              background: s.accent + "14",
+            }} />
+            <div style={{ fontSize: 22, marginBottom: 10 }}>{s.emoji}</div>
+            <div style={{ fontSize: "0.72rem", fontWeight: 600, color: "#9B8A8F", textTransform: "uppercase" as const, letterSpacing: "0.5px", marginBottom: 4 }}>
+              {s.label}
+            </div>
+            <div style={{
+              fontFamily: "'Playfair Display', serif",
+              fontSize: "1.8rem", fontWeight: 700,
+              color: "#2D2A2B", lineHeight: 1,
+            }}>
+              {s.value}
+            </div>
+            <div style={{ fontSize: "0.75rem", color: "#9B8A8F", marginTop: 4 }}>{s.sub}</div>
           </div>
-          <p className="font-display text-3xl text-[#2D2A2B]">{confirmedToday}</p>
-          <p className="text-xs text-[#9B8A8F] mt-1">agendamento{confirmedToday !== 1 ? "s" : ""}</p>
-        </div>
-
-        <div className="card-glossy p-5">
-          <div className="flex items-center gap-2 text-[#9B8A8F] text-xs mb-2">
-            <TrendingUp size={14} />
-            Este mês
-          </div>
-          <p className="font-display text-2xl text-[#2D2A2B]">{formatCurrency(monthRevenue)}</p>
-          <p className="text-xs text-[#9B8A8F] mt-1">previsto</p>
-        </div>
-
-        <div className="card-glossy p-5">
-          <div className="flex items-center gap-2 text-[#9B8A8F] text-xs mb-2">
-            <Users size={14} />
-            Clientes
-          </div>
-          <p className="font-display text-3xl text-[#2D2A2B]">{totalClients}</p>
-          <p className="text-xs text-[#9B8A8F] mt-1">cadastradas</p>
-        </div>
-
-        <div className="card-glossy p-5">
-          <div className="flex items-center gap-2 text-[#9B8A8F] text-xs mb-2">
-            <Calendar size={14} />
-            No mês
-          </div>
-          <p className="font-display text-3xl text-[#2D2A2B]">{monthAppointments.length}</p>
-          <p className="text-xs text-[#9B8A8F] mt-1">agendamentos</p>
-        </div>
+        ))}
+        <style>{`@media(min-width:600px){ .stats-grid{ grid-template-columns: repeat(4,1fr) !important; } }`}</style>
       </div>
 
       {/* Booking link */}
-      <div className="card-glossy p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <LinkIcon size={16} className="text-[#C97B8E]" />
-          <h2 className="font-semibold text-[#2D2A2B]">Seu link de agendamento</h2>
+      <div style={{
+        background: "white", borderRadius: 20, padding: "20px",
+        border: "1px solid #F0E0E5",
+        boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 10,
+            background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 18, border: "1px solid #EDD8DC",
+          }}>🔗</div>
+          <div>
+            <h2 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#2D2A2B" }}>Seu link de agendamento</h2>
+            <p style={{ fontSize: "0.78rem", color: "#9B8A8F" }}>Compartilhe no Instagram e WhatsApp</p>
+          </div>
         </div>
-        <p className="text-xs text-[#9B8A8F] mb-3">Compartilhe no Instagram e WhatsApp</p>
-        <div className="flex gap-2">
-          <div className="flex-1 bg-[#F7F0F2] rounded-xl px-4 py-3 text-sm text-[#2D2A2B] truncate border border-[#EDD8DC]">
+        <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+          <div style={{
+            flex: 1, background: "#FBF5F7",
+            borderRadius: 12, padding: "11px 14px",
+            fontSize: "0.82rem", color: "#7A6870",
+            border: "1px solid #EDD8DC",
+            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const,
+          }}>
             {bookingLink}
           </div>
           <CopyLinkButton link={bookingLink} />
         </div>
       </div>
 
-      {/* Today's appointments */}
-      <div className="card-glossy p-5">
-        <h2 className="font-semibold text-[#2D2A2B] mb-4 flex items-center gap-2">
-          <Calendar size={16} className="text-[#C97B8E]" />
-          Agenda de hoje
-        </h2>
+      {/* Today's agenda */}
+      <div style={{
+        background: "white", borderRadius: 20, padding: "20px",
+        border: "1px solid #F0E0E5",
+        boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 10,
+            background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 18, border: "1px solid #EDD8DC",
+          }}>📋</div>
+          <h2 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#2D2A2B" }}>Agenda de hoje</h2>
+        </div>
+
         {todayAppointments.length === 0 ? (
-          <p className="text-[#9B8A8F] text-sm text-center py-6">Nenhum agendamento para hoje.</p>
+          <div style={{ textAlign: "center", padding: "32px 0" }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>🌸</div>
+            <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>Nenhum agendamento para hoje.</p>
+            <p style={{ color: "#C0AEB3", fontSize: "0.78rem", marginTop: 4 }}>Aproveite para descansar! ✨</p>
+          </div>
         ) : (
-          <div className="space-y-3">
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {todayAppointments.map((apt) => (
-              <div key={apt.id} className="flex items-center gap-4 p-3 rounded-xl bg-[#FDF8F6] border border-[#F3E5E8]">
-                <div className="text-center min-w-[52px]">
-                  <p className="text-sm font-bold text-[#C97B8E]">{apt.startTime}</p>
-                  <p className="text-xs text-[#9B8A8F]">{apt.endTime}</p>
+              <div key={apt.id} style={{
+                display: "flex", alignItems: "center", gap: 14,
+                padding: "14px 16px", borderRadius: 14,
+                background: "#FBF5F7", border: "1px solid #F0E0E5",
+              }}>
+                <div style={{
+                  textAlign: "center", minWidth: 50,
+                  background: "white", borderRadius: 10,
+                  padding: "6px 8px", border: "1px solid #EDD8DC",
+                }}>
+                  <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#C97B8E" }}>{apt.startTime}</div>
+                  <div style={{ fontSize: "0.68rem", color: "#9B8A8F" }}>{apt.endTime}</div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-[#2D2A2B]">{apt.clientName}</p>
-                  <p className="text-xs text-[#9B8A8F]">{apt.service.name}</p>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: "0.9rem", fontWeight: 600, color: "#2D2A2B" }}>{apt.clientName}</div>
+                  <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2 }}>{apt.service.name}</div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-medium text-[#2D2A2B]">{formatCurrency(apt.price)}</p>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: "0.9rem", fontWeight: 700, color: "#2D2A2B" }}>{formatCurrency(apt.price)}</div>
                   <StatusBadge status={apt.status} />
                 </div>
               </div>
@@ -134,21 +180,21 @@ export default async function DashboardPage() {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    PENDING: "bg-yellow-50 text-yellow-700",
-    CONFIRMED: "bg-green-50 text-green-700",
-    COMPLETED: "bg-blue-50 text-blue-700",
-    CANCELLED: "bg-red-50 text-red-700",
+  const map: Record<string, { bg: string; color: string; label: string }> = {
+    PENDING:   { bg: "#FFFBEB", color: "#B45309", label: "Pendente" },
+    CONFIRMED: { bg: "#F0FDF4", color: "#15803D", label: "Confirmado" },
+    COMPLETED: { bg: "#EFF6FF", color: "#1D4ED8", label: "Concluído" },
+    CANCELLED: { bg: "#FEF2F2", color: "#B91C1C", label: "Cancelado" },
   };
-  const labels: Record<string, string> = {
-    PENDING: "Pendente",
-    CONFIRMED: "Confirmado",
-    COMPLETED: "Concluído",
-    CANCELLED: "Cancelado",
-  };
+  const s = map[status] || { bg: "#F3F4F6", color: "#6B7280", label: status };
   return (
-    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${styles[status] || ""}`}>
-      {labels[status] || status}
+    <span style={{
+      fontSize: "0.68rem", fontWeight: 600,
+      padding: "2px 8px", borderRadius: 100,
+      background: s.bg, color: s.color,
+      marginTop: 4, display: "inline-block",
+    }}>
+      {s.label}
     </span>
   );
 }

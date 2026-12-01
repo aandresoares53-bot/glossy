@@ -1,16 +1,34 @@
 import Link from "next/link";
-import { Clock } from "lucide-react";
 
 export default function TrialBanner({ daysLeft }: { daysLeft: number }) {
   return (
-    <div className="bg-[#F9EEF1] border-b border-[#EDD8DC] px-4 py-2 text-center text-sm text-[#C97B8E] flex items-center justify-center gap-2">
-      <Clock size={14} />
-      <span>
-        Seu período de teste termina em <strong>{daysLeft} dia{daysLeft !== 1 ? "s" : ""}</strong>.{" "}
-        <Link href="/assinatura" className="underline font-semibold hover:text-[#B56B7E]">
-          Assinar agora por R$39,90/mês
+    <div style={{
+      background: "linear-gradient(90deg, #C97B8E, #B56B7E, #C97B8E)",
+      backgroundSize: "200% 100%",
+      animation: "shimmer 3s linear infinite",
+      padding: "10px 20px",
+      textAlign: "center",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      position: "relative",
+      zIndex: 50,
+    }}>
+      <span style={{ fontSize: 14 }}>⏳</span>
+      <span style={{ color: "white", fontSize: 13, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+        Seu trial termina em{" "}
+        <strong>{daysLeft} dia{daysLeft !== 1 ? "s" : ""}</strong>.{" "}
+        <Link href="/assinatura" style={{
+          color: "white",
+          textDecoration: "underline",
+          fontWeight: 700,
+          opacity: 0.95,
+        }}>
+          Assinar por R$39,90/mês →
         </Link>
       </span>
+      <style>{`@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }`}</style>
     </div>
   );
 }
