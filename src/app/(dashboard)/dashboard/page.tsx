@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
 import CopyLinkButton from "@/components/shared/CopyLinkButton";
+import LembretesPopup from "@/components/shared/LembretesPopup";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -16,9 +17,17 @@ export default async function DashboardPage() {
   const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59);
 
-  const [todayAppointments, monthAppointments, totalClients, user] = await Promise.all([
+  const dayAfterTomorrow = new Date(tomorrow);
+  dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
+
+  const [todayAppointments, tomorrowAppointments, monthAppointments, totalClients, user] = await Promise.all([
     prisma.appointment.findMany({
       where: { userId, date: { gte: today, lt: tomorrow }, status: { not: "CANCELLED" } },
+      include: { service: true },
+      orderBy: { startTime: "asc" },
+    }),
+    prisma.appointment.findMany({
+      where: { userId, date: { gte: tomorrow, lt: dayAfterTomorrow }, status: { in: ["PENDING", "CONFIRMED"] } },
       include: { service: true },
       orderBy: { startTime: "asc" },
     }),
@@ -43,8 +52,11 @@ export default async function DashboardPage() {
     { label: "No mês", value: monthAppointments.length, sub: "agendamento" + (monthAppointments.length !== 1 ? "s" : ""), emoji: "📊", accent: "#C9A07B" },
   ];
 
+  const tomorrowLabel = tomorrow.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <LembretesPopup appointments={tomorrowAppointments} dateLabel={tomorrowLabel} />
       {/* Header */}
       <div>
         <h1 style={{
