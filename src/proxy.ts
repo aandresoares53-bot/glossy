@@ -5,7 +5,7 @@ export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isLoggedIn = !!req.auth;
 
-  const publicPaths = ["/", "/login", "/cadastro", "/agenda"];
+  const publicPaths = ["/", "/login", "/cadastro", "/agenda", "/esqueci-senha", "/redefinir-senha"];
   const isPublicPath =
     publicPaths.some((p) => pathname === p) ||
     pathname.startsWith("/agenda/") ||
