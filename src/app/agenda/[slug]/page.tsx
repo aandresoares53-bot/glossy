@@ -28,9 +28,10 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
     orderBy: { name: "asc" },
   });
 
-  const workingHours = await prisma.workingHours.findMany({
-    where: { userId: user.id, isActive: true },
-  });
+  const [workingHours, blockedDates] = await Promise.all([
+    prisma.workingHours.findMany({ where: { userId: user.id, isActive: true } }),
+    prisma.blockedDate.findMany({ where: { userId: user.id }, select: { date: true } }),
+  ]);
 
   const displayName = user.studioName || user.name;
   const initial = displayName.charAt(0).toUpperCase();
@@ -79,7 +80,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
             <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Agenda temporariamente indisponível.</p>
           </div>
         ) : (
-          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} />
+          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => d.date.toISOString().split("T")[0])} />
         )}
       </div>
     </div>

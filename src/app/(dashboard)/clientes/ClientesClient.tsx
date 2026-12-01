@@ -9,6 +9,7 @@ type Client = {
   _count: { appointments: number };
   appointments: { date: string | Date; service: { name: string } }[];
 };
+type HistoricoItem = { id: string; date: string; startTime: string; status: string; service: { name: string } };
 
 const emptyForm = { name: "", phone: "", notes: "" };
 
@@ -19,6 +20,14 @@ export default function ClientesClient({ clients }: { clients: Client[] }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
+  const [historicoModal, setHistoricoModal] = useState<{ client: Client; items: HistoricoItem[] | null } | null>(null);
+
+  async function openHistorico(client: Client) {
+    setHistoricoModal({ client, items: null });
+    const res = await fetch(`/api/clientes/${client.id}/historico`);
+    const data = await res.json();
+    setHistoricoModal({ client, items: data });
+  }
 
   async function handleNew(e: React.FormEvent) {
     e.preventDefault();
@@ -84,9 +93,52 @@ export default function ClientesClient({ clients }: { clients: Client[] }) {
                 <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#C97B8E", fontSize: "1.3rem", lineHeight: 1 }}>{client._count.appointments}</div>
                 <div style={{ fontSize: "0.68rem", color: "#9B8A8F" }}>atend.</div>
               </div>
+              <button onClick={() => openHistorico(client)} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 12, background: "#FEF0F3", border: "none", cursor: "pointer", fontSize: 18, flexShrink: 0 }} title="Ver histórico">📋</button>
               <a href={`https://wa.me/55${client.phone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 12, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: 18, flexShrink: 0 }}>💬</a>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── MODAL: Histórico ── */}
+      {historicoModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60, padding: 16 }} className="modal-center" onClick={() => setHistoricoModal(null)}>
+          <div style={{ background: "white", borderRadius: 24, padding: "26px 22px", width: "100%", maxWidth: 480, maxHeight: "85vh", overflowY: "auto", fontFamily: "'Plus Jakarta Sans', sans-serif", boxShadow: "0 24px 60px rgba(0,0,0,0.2)" }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <div>
+                <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", fontWeight: 700, color: "#2D2A2B" }}>Histórico</h2>
+                <p style={{ fontSize: "0.78rem", color: "#9B8A8F" }}>{historicoModal.client.name}</p>
+              </div>
+              <button onClick={() => setHistoricoModal(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 20 }}>✕</button>
+            </div>
+            {historicoModal.items === null ? (
+              <div style={{ textAlign: "center", padding: "32px 0", color: "#C0AEB3" }}>Carregando...</div>
+            ) : historicoModal.items.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "32px 0", color: "#C0AEB3", fontSize: "0.875rem" }}>Nenhum atendimento encontrado 🌸</div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {historicoModal.items.map(item => {
+                  const statusColor: Record<string, string> = { CONFIRMED: "#15803D", PENDING: "#B45309", CANCELLED: "#B91C1C", COMPLETED: "#1D4ED8" };
+                  const statusLabel: Record<string, string> = { CONFIRMED: "Confirmado", PENDING: "Pendente", CANCELLED: "Cancelado", COMPLETED: "Concluído" };
+                  return (
+                    <div key={item.id} style={{ background: "#FBF5F7", borderRadius: 14, padding: "12px 14px", border: "1px solid #EDD8DC" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <div>
+                          <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>💅 {item.service.name}</div>
+                          <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 3 }}>
+                            📅 {new Date(item.date + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short", year: "numeric" })} · ⏰ {item.startTime}
+                          </div>
+                        </div>
+                        <span style={{ fontSize: "0.68rem", fontWeight: 700, color: statusColor[item.status] || "#9B8A8F", background: "white", borderRadius: 8, padding: "3px 8px", border: `1px solid ${statusColor[item.status] || "#EDD8DC"}` }}>
+                          {statusLabel[item.status] || item.status}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

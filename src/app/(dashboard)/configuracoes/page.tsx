@@ -4,17 +4,19 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import ConfigForm from "./ConfigForm";
 import HorariosForm from "./HorariosForm";
+import DatasBlockeadasForm from "./DatasBlockeadasForm";
 
 export default async function ConfiguracoesPage() {
   const session = await auth();
   const userId = session!.user!.id!;
 
-  const [user, workingHours] = await Promise.all([
+  const [user, workingHours, blockedDates] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { name: true, studioName: true, phone: true, bio: true, address: true, slug: true },
+      select: { name: true, studioName: true, phone: true, bio: true, address: true, slug: true, avatarUrl: true },
     }),
     prisma.workingHours.findMany({ where: { userId }, orderBy: { dayOfWeek: "asc" } }),
+    prisma.blockedDate.findMany({ where: { userId }, orderBy: { date: "asc" } }),
   ]);
 
   return (
@@ -27,6 +29,7 @@ export default async function ConfiguracoesPage() {
       </div>
       <ConfigForm initialData={user!} />
       <HorariosForm workingHours={workingHours} />
+      <DatasBlockeadasForm initialDates={blockedDates.map(d => ({ id: d.id, date: d.date.toISOString().split("T")[0], reason: d.reason }))} />
     </div>
   );
 }

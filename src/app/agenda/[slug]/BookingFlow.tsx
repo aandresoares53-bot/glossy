@@ -25,8 +25,8 @@ function serviceEmoji(name: string) {
   return "💅";
 }
 
-export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName }: {
-  userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string;
+export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName, blockedDates = [] }: {
+  userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string; blockedDates?: string[];
 }) {
   const [step, setStep] = useState(0);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
@@ -38,6 +38,8 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   const [focused, setFocused] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [booked, setBooked] = useState(false);
+  const [cancelToken, setCancelToken] = useState<string | null>(null);
+  const [bookedId, setBookedId] = useState<string | null>(null);
 
   const workingDays = workingHours.map((wh) => wh.dayOfWeek);
 
@@ -71,7 +73,12 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
       body: JSON.stringify({ userId, serviceId: selectedService.id, clientName: clientInfo.name, clientPhone: clientInfo.phone.replace(/\D/g, ""), clientNotes: clientInfo.notes, date: selectedDate.toISOString(), startTime: selectedTime }),
     });
     setSubmitting(false);
-    if (res.ok) setBooked(true);
+    if (res.ok) {
+      const data = await res.json();
+      setCancelToken(data.cancelToken || null);
+      setBookedId(data.id || null);
+      setBooked(true);
+    }
   }
 
   // Shared styles
@@ -207,7 +214,9 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                 const isWorkday = workingDays.includes(day.getDay());
                 const isSelected = selectedDate?.toDateString() === day.toDateString();
                 const isToday = day.toDateString() === today.toDateString();
-                const disabled = isPast || !isWorkday;
+                const dateStr = day.toISOString().split("T")[0];
+                const isBlocked = blockedDates.includes(dateStr);
+                const disabled = isPast || !isWorkday || isBlocked;
                 return (
                   <button key={day.toISOString()} disabled={disabled} onClick={() => { setSelectedDate(day); setSelectedTime(null); setStep(2); }}
                     style={{ aspectRatio: "1", borderRadius: 12, border: isToday && !isSelected ? "2px solid #EDD8DC" : "none", fontSize: "0.9rem", fontWeight: isSelected || isToday ? 700 : 500, cursor: disabled ? "not-allowed" : "pointer", fontFamily: "inherit", background: isSelected ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "transparent", color: isSelected ? "white" : disabled ? "#EDD8DC" : isWorkday ? "#2D2A2B" : "#C0AEB3", boxShadow: isSelected ? "0 4px 12px rgba(201,123,142,0.4)" : "none", transition: "all 0.15s" }}>

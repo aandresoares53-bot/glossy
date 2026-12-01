@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { addMinutes, format } from "date-fns";
+import { sendNewAppointmentNotification } from "@/lib/email";
+import { generateCancelToken } from "@/lib/cancel-token";
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,7 +48,26 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json(appointment);
+    // Send email notification to professional (non-blocking)
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } })
+      .then((professional) => {
+        if (!professional) return;
+        const dateStr = new Date(date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+        return sendNewAppointmentNotification({
+          professionalEmail: professional.email,
+          professionalName: professional.name,
+          clientName,
+          clientPhone,
+          serviceName: service.name,
+          date: dateStr,
+          startTime,
+          notes: clientNotes,
+        });
+      })
+      .catch(console.error);
+
+    const cancelToken = generateCancelToken(appointment.id);
+    return NextResponse.json({ ...appointment, cancelToken });
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: "Erro interno" }, { status: 500 });

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 export default function ConfigForm({ initialData }: {
-  initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null };
+  initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null; avatarUrl: string | null };
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -15,6 +15,7 @@ export default function ConfigForm({ initialData }: {
     phone: initialData.phone || "",
     bio: initialData.bio || "",
     address: initialData.address || "",
+    avatarUrl: initialData.avatarUrl || "",
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -76,6 +77,18 @@ export default function ConfigForm({ initialData }: {
         <div>
           <label style={lbl}>Bio</label>
           <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} style={{ ...inp("bio"), resize: "none", height: 80 }} {...fp("bio")} placeholder="Conta um pouco sobre você e seu estúdio..." />
+        </div>
+
+        <div>
+          <label style={lbl}>URL da foto de perfil</label>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            {form.avatarUrl && (
+              <div style={{ width: 52, height: 52, borderRadius: "50%", border: "2px solid #EDD8DC", overflow: "hidden", flexShrink: 0 }}>
+                <img src={form.avatarUrl} alt="Preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+              </div>
+            )}
+            <input value={form.avatarUrl} onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })} style={{ ...inp("avatar"), flex: 1 }} {...fp("avatar")} placeholder="https://..." />
+          </div>
         </div>
 
         {initialData.slug && (

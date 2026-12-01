@@ -15,6 +15,7 @@ export async function PATCH(req: NextRequest) {
       phone: data.phone,
       bio: data.bio,
       address: data.address,
+      avatarUrl: data.avatarUrl || null,
     },
     select: {
       id: true,
