@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import ServicoForm from "./ServicoForm";
 import ServicoCard from "./ServicoCard";
+import ServicosOnboarding from "./ServicosOnboarding";
 
 export default async function ServicosPage() {
   const session = await auth();
@@ -27,11 +28,7 @@ export default async function ServicosPage() {
       </div>
 
       {services.length === 0 ? (
-        <div style={{ background: "white", borderRadius: 20, padding: "48px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>✂️</div>
-          <p style={{ color: "#9B8A8F", fontSize: "0.875rem", marginBottom: 20 }}>Você ainda não cadastrou nenhum serviço.</p>
-          <ServicoForm label="+ Cadastrar primeiro serviço" />
-        </div>
+        <ServicosOnboarding />
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }} className="services-grid">
           {services.map((service) => (
