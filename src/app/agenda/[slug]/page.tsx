@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import BookingFlow from "./BookingFlow";
 import { MapPin, Phone } from "lucide-react";
 
-export default async function PublicBookingPage({ params }: { params: { slug: string } }) {
+export default async function PublicBookingPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
   const user = await prisma.user.findUnique({
-    where: { slug: params.slug },
+    where: { slug },
     select: {
       id: true, name: true, studioName: true, bio: true,
       address: true, phone: true, avatarUrl: true,
