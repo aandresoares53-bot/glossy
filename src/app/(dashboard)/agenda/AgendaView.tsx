@@ -5,16 +5,11 @@ import { useRouter } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 
 type Appointment = {
-  id: string;
-  clientName: string;
-  clientPhone: string;
-  startTime: string;
-  endTime: string;
-  date: string | Date;
-  status: string;
-  price: number;
-  service: { name: string };
+  id: string; clientName: string; clientPhone: string;
+  startTime: string; endTime: string; date: string | Date;
+  status: string; price: number; service: { name: string };
 };
+type Service = { id: string; name: string; price: number; duration: number };
 
 const STATUS_MAP: Record<string, { bg: string; color: string; label: string }> = {
   PENDING:   { bg: "#FFFBEB", color: "#B45309", label: "Pendente" },
@@ -23,9 +18,16 @@ const STATUS_MAP: Record<string, { bg: string; color: string; label: string }> =
   CANCELLED: { bg: "#FEF2F2", color: "#B91C1C", label: "Cancelado" },
 };
 
-export default function AgendaView({ appointments }: { appointments: Appointment[] }) {
+const emptyForm = { clientName: "", clientPhone: "", clientNotes: "", serviceId: "", date: "", startTime: "09:00" };
+
+export default function AgendaView({ appointments, services }: { appointments: Appointment[]; services: Service[] }) {
   const router = useRouter();
   const [view, setView] = useState<"today" | "list">("today");
+  const [modal, setModal] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [focused, setFocused] = useState<string | null>(null);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -39,6 +41,15 @@ export default function AgendaView({ appointments }: { appointments: Appointment
     router.refresh();
   }
 
+  async function handleNew(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true); setError("");
+    const res = await fetch("/api/appointments/manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    if (!res.ok) { const d = await res.json(); setError(d.error || "Erro ao criar agendamento."); setLoading(false); return; }
+    setModal(false); setForm(emptyForm); setLoading(false);
+    router.refresh();
+  }
+
   const grouped = filtered.reduce((acc, apt) => {
     const key = new Date(apt.date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     if (!acc[key]) acc[key] = [];
@@ -46,30 +57,43 @@ export default function AgendaView({ appointments }: { appointments: Appointment
     return acc;
   }, {} as Record<string, Appointment[]>);
 
-  const tabBtn = (v: "today" | "list", label: string) => ({
+  const inp = (f: string): React.CSSProperties => ({
+    width: "100%", background: "#FBF5F7", borderRadius: 12, padding: "10px 13px",
+    fontSize: "0.875rem", color: "#2D2A2B", fontFamily: "inherit", outline: "none",
+    border: focused === f ? "1.5px solid #C97B8E" : "1.5px solid #EDD8DC",
+    boxShadow: focused === f ? "0 0 0 3px rgba(201,123,142,0.12)" : "none",
+    transition: "all 0.2s", boxSizing: "border-box",
+  });
+  const fp = (f: string) => ({ onFocus: () => setFocused(f), onBlur: () => setFocused(null) });
+  const lbl: React.CSSProperties = { display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 5 };
+
+  const selectedService = services.find(s => s.id === form.serviceId);
+
+  const tabBtn = (v: "today" | "list") => ({
     padding: "9px 20px", borderRadius: 12, fontSize: "0.85rem", fontWeight: 600,
     border: view === v ? "none" : "1px solid #EDD8DC",
     background: view === v ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "white",
-    color: view === v ? "white" : "#9B8A8F",
-    cursor: "pointer", fontFamily: "inherit",
+    color: view === v ? "white" : "#9B8A8F", cursor: "pointer", fontFamily: "inherit",
     boxShadow: view === v ? "0 4px 14px rgba(201,123,142,0.3)" : "none",
-    transition: "all 0.15s",
   } as React.CSSProperties);
 
   return (
     <div>
-      {/* Tab selector */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 24 }}>
-        <button onClick={() => setView("today")} style={tabBtn("today", "Hoje")}>📅 Hoje</button>
-        <button onClick={() => setView("list")} style={tabBtn("list", "Próximos")}>🗓 Próximos</button>
+      {/* Controls row */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button onClick={() => setView("today")} style={tabBtn("today")}>📅 Hoje</button>
+          <button onClick={() => setView("list")} style={tabBtn("list")}>🗓 Próximos</button>
+        </div>
+        <button onClick={() => { setForm(emptyForm); setError(""); setModal(true); }} style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px 18px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
+          + Novo agendamento
+        </button>
       </div>
 
       {Object.keys(grouped).length === 0 ? (
         <div style={{ background: "white", borderRadius: 20, padding: "48px 20px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
           <div style={{ fontSize: 40, marginBottom: 12 }}>🌸</div>
-          <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>
-            Nenhum agendamento {view === "today" ? "hoje" : "nos próximos dias"}.
-          </p>
+          <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>Nenhum agendamento {view === "today" ? "hoje" : "nos próximos dias"}.</p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -80,14 +104,12 @@ export default function AgendaView({ appointments }: { appointments: Appointment
                 <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#9B8A8F", textTransform: "capitalize", whiteSpace: "nowrap" }}>{date}</span>
                 <div style={{ height: 1, flex: 1, background: "#F0E0E5" }} />
               </div>
-
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {apts.map((apt) => {
                   const st = STATUS_MAP[apt.status] || { bg: "#F3F4F6", color: "#6B7280", label: apt.status };
                   return (
                     <div key={apt.id} style={{ background: "white", borderRadius: 20, padding: "16px 18px", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-                        {/* Left: client info */}
                         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                           <div style={{ width: 42, height: 42, borderRadius: "50%", background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#C97B8E", fontSize: "1rem", border: "1px solid #EDD8DC", flexShrink: 0 }}>
                             {apt.clientName.charAt(0).toUpperCase()}
@@ -98,32 +120,19 @@ export default function AgendaView({ appointments }: { appointments: Appointment
                             <div style={{ fontSize: "0.75rem", color: "#C0AEB3", marginTop: 2 }}>⏰ {apt.startTime} – {apt.endTime}</div>
                           </div>
                         </div>
-                        {/* Right: price + status */}
                         <div style={{ textAlign: "right" }}>
                           <div style={{ fontWeight: 700, color: "#C97B8E", fontSize: "1rem" }}>{formatCurrency(apt.price)}</div>
-                          <span style={{ display: "inline-block", marginTop: 4, fontSize: "0.68rem", fontWeight: 600, padding: "2px 10px", borderRadius: 100, background: st.bg, color: st.color }}>
-                            {st.label}
-                          </span>
+                          <span style={{ display: "inline-block", marginTop: 4, fontSize: "0.68rem", fontWeight: 600, padding: "2px 10px", borderRadius: 100, background: st.bg, color: st.color }}>{st.label}</span>
                         </div>
                       </div>
-
                       {apt.status !== "COMPLETED" && apt.status !== "CANCELLED" && (
-                        <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                        <div style={{ display: "flex", gap: 8 }}>
                           {apt.status === "PENDING" && (
-                            <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                              ✓ Confirmar
-                            </button>
+                            <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✓ Confirmar</button>
                           )}
-                          <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                            ✔ Concluir
-                          </button>
-                          <button onClick={() => updateStatus(apt.id, "CANCELLED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
-                            ✕ Cancelar
-                          </button>
-                          <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer"
-                            style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }}>
-                            💬
-                          </a>
+                          <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
+                          <button onClick={() => updateStatus(apt.id, "CANCELLED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
+                          <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }}>💬</a>
                         </div>
                       )}
                     </div>
@@ -132,6 +141,71 @@ export default function AgendaView({ appointments }: { appointments: Appointment
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── MODAL: Novo agendamento ── */}
+      {modal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60, padding: 16 }} className="modal-center">
+          <div style={{ background: "white", borderRadius: 24, padding: "26px 22px", width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", fontFamily: "'Plus Jakarta Sans', sans-serif", boxShadow: "0 24px 60px rgba(0,0,0,0.2)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", fontWeight: 700, color: "#2D2A2B" }}>Novo agendamento</h2>
+              <button onClick={() => setModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 20 }}>✕</button>
+            </div>
+
+            {error && <div style={{ background: "#FFF0F0", border: "1px solid #FFD5D5", color: "#C0392B", borderRadius: 12, padding: "10px 14px", fontSize: "0.85rem", marginBottom: 14 }}>{error}</div>}
+
+            <form onSubmit={handleNew} style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+              <div>
+                <label style={lbl}>Serviço *</label>
+                <select value={form.serviceId} onChange={e => setForm({...form, serviceId: e.target.value})} style={{ ...inp("svc"), cursor: "pointer" }} {...fp("svc")} required>
+                  <option value="">Selecione um serviço...</option>
+                  {services.map(s => <option key={s.id} value={s.id}>{s.name} — {formatCurrency(s.price)} ({s.duration}min)</option>)}
+                </select>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={lbl}>Data *</label>
+                  <input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})} style={inp("date")} {...fp("date")} required />
+                </div>
+                <div>
+                  <label style={lbl}>Horário *</label>
+                  <input type="time" value={form.startTime} onChange={e => setForm({...form, startTime: e.target.value})} style={inp("time")} {...fp("time")} required />
+                </div>
+              </div>
+
+              {selectedService && (
+                <div style={{ background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", borderRadius: 12, padding: "10px 14px", border: "1px solid #EDD8DC", fontSize: "0.8rem", color: "#A85E72" }}>
+                  ⏱ Duração: {selectedService.duration} min · 💰 Valor: {formatCurrency(selectedService.price)}
+                </div>
+              )}
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={lbl}>Nome da cliente *</label>
+                  <input value={form.clientName} onChange={e => setForm({...form, clientName: e.target.value})} style={inp("cn")} {...fp("cn")} placeholder="Gabriela" required />
+                </div>
+                <div>
+                  <label style={lbl}>WhatsApp *</label>
+                  <input value={form.clientPhone} onChange={e => setForm({...form, clientPhone: e.target.value})} style={inp("cp")} {...fp("cp")} placeholder="11999999999" required />
+                </div>
+              </div>
+
+              <div>
+                <label style={lbl}>Observações</label>
+                <textarea value={form.clientNotes} onChange={e => setForm({...form, clientNotes: e.target.value})} style={{ ...inp("notes"), resize: "none", height: 60 }} {...fp("notes")} placeholder="Preferências, alergias..." />
+              </div>
+
+              <div style={{ display: "flex", gap: 10, paddingTop: 4 }}>
+                <button type="button" onClick={() => setModal(false)} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+                <button type="submit" disabled={loading} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
+                  {loading ? "Salvando..." : "Agendar ✓"}
+                </button>
+              </div>
+            </form>
+          </div>
+          <style>{`@media(min-width:768px){ .modal-center{ align-items:center !important; } }`}</style>
         </div>
       )}
     </div>

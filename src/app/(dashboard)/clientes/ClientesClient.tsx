@@ -1,0 +1,130 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { formatPhone } from "@/lib/utils";
+
+type Client = {
+  id: string; name: string; phone: string;
+  _count: { appointments: number };
+  appointments: { date: string | Date; service: { name: string } }[];
+};
+
+const emptyForm = { name: "", phone: "", notes: "" };
+
+export default function ClientesClient({ clients }: { clients: Client[] }) {
+  const router = useRouter();
+  const [modal, setModal] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [focused, setFocused] = useState<string | null>(null);
+
+  async function handleNew(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true); setError("");
+    const res = await fetch("/api/clientes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    if (!res.ok) { const d = await res.json(); setError(d.error || "Erro ao cadastrar cliente."); setLoading(false); return; }
+    setModal(false); setForm(emptyForm); setLoading(false);
+    router.refresh();
+  }
+
+  const inp = (f: string): React.CSSProperties => ({
+    width: "100%", background: "#FBF5F7", borderRadius: 12, padding: "10px 13px",
+    fontSize: "0.875rem", color: "#2D2A2B", fontFamily: "inherit", outline: "none",
+    border: focused === f ? "1.5px solid #C97B8E" : "1.5px solid #EDD8DC",
+    boxShadow: focused === f ? "0 0 0 3px rgba(201,123,142,0.12)" : "none",
+    transition: "all 0.2s", boxSizing: "border-box",
+  });
+  const fp = (f: string) => ({ onFocus: () => setFocused(f), onBlur: () => setFocused(null) });
+  const lbl: React.CSSProperties = { display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 5 };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      {/* Header */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+        <div>
+          <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(1.6rem,4vw,2.2rem)", fontWeight: 700, color: "#2D2A2B", lineHeight: 1.2, marginBottom: 6 }}>
+            Clientes
+          </h1>
+          <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>
+            {clients.length} cliente{clients.length !== 1 ? "s" : ""} cadastrada{clients.length !== 1 ? "s" : ""}
+          </p>
+        </div>
+        <button onClick={() => { setForm(emptyForm); setError(""); setModal(true); }} style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px 18px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
+          + Nova cliente
+        </button>
+      </div>
+
+      {clients.length === 0 ? (
+        <div style={{ background: "white", borderRadius: 20, padding: "48px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>👥</div>
+          <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>Nenhuma cliente cadastrada ainda.</p>
+          <button onClick={() => { setForm(emptyForm); setError(""); setModal(true); }} style={{ marginTop: 16, background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px 18px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+            + Nova cliente
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {clients.map((client) => (
+            <div key={client.id} style={{ background: "white", borderRadius: 20, padding: "16px 18px", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)", display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ width: 46, height: 46, borderRadius: "50%", background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#C97B8E", fontSize: "1.1rem", border: "1px solid #EDD8DC", flexShrink: 0 }}>
+                {client.name.charAt(0).toUpperCase()}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.95rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{client.name}</div>
+                <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2 }}>📱 {formatPhone(client.phone)}</div>
+                {client.appointments[0] && (
+                  <div style={{ fontSize: "0.73rem", color: "#C0AEB3", marginTop: 3 }}>
+                    📅 Último: {client.appointments[0].service.name} · {new Date(client.appointments[0].date).toLocaleDateString("pt-BR")}
+                  </div>
+                )}
+              </div>
+              <div style={{ textAlign: "center", flexShrink: 0 }}>
+                <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#C97B8E", fontSize: "1.3rem", lineHeight: 1 }}>{client._count.appointments}</div>
+                <div style={{ fontSize: "0.68rem", color: "#9B8A8F" }}>atend.</div>
+              </div>
+              <a href={`https://wa.me/55${client.phone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 12, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: 18, flexShrink: 0 }}>💬</a>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── MODAL: Nova cliente ── */}
+      {modal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60, padding: 16 }} className="modal-center">
+          <div style={{ background: "white", borderRadius: 24, padding: "26px 22px", width: "100%", maxWidth: 440, maxHeight: "90vh", overflowY: "auto", fontFamily: "'Plus Jakarta Sans', sans-serif", boxShadow: "0 24px 60px rgba(0,0,0,0.2)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", fontWeight: 700, color: "#2D2A2B" }}>Nova cliente</h2>
+              <button onClick={() => setModal(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 20 }}>✕</button>
+            </div>
+
+            {error && <div style={{ background: "#FFF0F0", border: "1px solid #FFD5D5", color: "#C0392B", borderRadius: 12, padding: "10px 14px", fontSize: "0.85rem", marginBottom: 14 }}>{error}</div>}
+
+            <form onSubmit={handleNew} style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+              <div>
+                <label style={lbl}>Nome *</label>
+                <input value={form.name} onChange={e => setForm({...form, name: e.target.value})} style={inp("name")} {...fp("name")} placeholder="Gabriela Silva" required />
+              </div>
+              <div>
+                <label style={lbl}>WhatsApp *</label>
+                <input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} style={inp("phone")} {...fp("phone")} placeholder="11999999999" required />
+              </div>
+              <div>
+                <label style={lbl}>Observações</label>
+                <textarea value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} style={{ ...inp("notes"), resize: "none", height: 70 }} {...fp("notes")} placeholder="Preferências, alergias, histórico..." />
+              </div>
+              <div style={{ display: "flex", gap: 10, paddingTop: 4 }}>
+                <button type="button" onClick={() => setModal(false)} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+                <button type="submit" disabled={loading} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
+                  {loading ? "Salvando..." : "Cadastrar ✓"}
+                </button>
+              </div>
+            </form>
+          </div>
+          <style>{`@media(min-width:768px){ .modal-center{ align-items:center !important; } }`}</style>
+        </div>
+      )}
+    </div>
+  );
+}
