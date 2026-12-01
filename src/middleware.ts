@@ -5,13 +5,17 @@ export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isLoggedIn = !!req.auth;
 
-  const publicPaths = ["/", "/login", "/cadastro", "/agenda", "/esqueci-senha", "/redefinir-senha"];
   const isPublicPath =
-    publicPaths.some((p) => pathname === p) ||
-    pathname.startsWith("/agenda/") ||
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/cadastro" ||
+    pathname === "/esqueci-senha" ||
+    pathname === "/redefinir-senha" ||
+    pathname === "/assinatura" ||
+    pathname.startsWith("/agenda/") ||   // /agenda/[slug] = página pública de agendamento
     pathname.startsWith("/api/auth") ||
-    pathname.startsWith("/api/appointments/public") ||
-    pathname.startsWith("/api/services/public") ||
+    pathname.startsWith("/api/appointments") || // agendamento público usa /api/appointments e /api/appointments/available-times
+    pathname.startsWith("/api/services") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon");
 
