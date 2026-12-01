@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import BookingFlow from "./BookingFlow";
-import { MapPin, Phone } from "lucide-react";
 
 export default async function PublicBookingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -33,51 +32,54 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
     where: { userId: user.id, isActive: true },
   });
 
+  const displayName = user.studioName || user.name;
+  const initial = displayName.charAt(0).toUpperCase();
+
   return (
-    <div className="min-h-screen bg-[#FDF8F6]">
+    <div style={{ minHeight: "100vh", background: "#FDF8F6", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+      <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
       {/* Header */}
-      <div className="bg-white border-b border-[#F3E5E8]">
-        <div className="max-w-2xl mx-auto px-4 py-8 text-center">
-          <div className="w-20 h-20 rounded-full bg-[#F9EEF1] flex items-center justify-center mx-auto mb-4 overflow-hidden">
+      <div style={{ background: "white", borderBottom: "1px solid #F3E5E8" }}>
+        <div style={{ maxWidth: 560, margin: "0 auto", padding: "32px 20px", textAlign: "center" }}>
+          {/* Avatar */}
+          <div style={{ width: 80, height: 80, borderRadius: "50%", background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", border: "2px solid #EDD8DC", overflow: "hidden" }}>
             {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
+              <img src={user.avatarUrl} alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             ) : (
-              <span className="font-display text-2xl text-[#C97B8E]">
-                {(user.studioName || user.name).charAt(0)}
-              </span>
+              <span style={{ fontFamily: "'Playfair Display', serif", fontSize: "2rem", color: "#C97B8E", fontWeight: 700 }}>{initial}</span>
             )}
           </div>
-          <h1 className="font-display text-2xl text-[#2D2A2B]">{user.studioName || user.name}</h1>
-          {user.bio && <p className="text-[#9B8A8F] text-sm mt-2 max-w-sm mx-auto">{user.bio}</p>}
-          <div className="flex flex-wrap justify-center gap-3 mt-4">
+
+          <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.6rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 6 }}>{displayName}</h1>
+
+          {user.bio && <p style={{ color: "#9B8A8F", fontSize: "0.875rem", maxWidth: 320, margin: "0 auto 12px", lineHeight: 1.5 }}>{user.bio}</p>}
+
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12, marginTop: 10 }}>
             {user.address && (
-              <span className="flex items-center gap-1 text-xs text-[#9B8A8F]">
-                <MapPin size={12} />
-                {user.address}
+              <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.78rem", color: "#9B8A8F" }}>
+                📍 {user.address}
               </span>
             )}
             {user.phone && (
-              <a
-                href={`https://wa.me/55${user.phone.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-[#C97B8E] hover:underline"
-              >
-                <Phone size={12} />
-                WhatsApp
+              <a href={`https://wa.me/55${user.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer"
+                style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.78rem", color: "#C97B8E", textDecoration: "none", fontWeight: 600 }}>
+                💬 WhatsApp
               </a>
             )}
           </div>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4 py-8">
+      {/* Content */}
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "28px 16px 60px" }}>
         {!isActive ? (
-          <div className="card-glossy p-8 text-center">
-            <p className="text-[#9B8A8F]">Agenda temporariamente indisponível.</p>
+          <div style={{ background: "white", borderRadius: 20, padding: "40px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>🌸</div>
+            <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Agenda temporariamente indisponível.</p>
           </div>
         ) : (
-          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={user.studioName || user.name} />
+          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} />
         )}
       </div>
     </div>
