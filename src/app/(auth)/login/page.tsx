@@ -140,7 +140,7 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const result = await signIn("credentials", { email, password, redirect: false });
+    const result = await signIn("credentials", { email: email.trim(), password, redirect: false });
     if (result?.error) {
       setError("E-mail ou senha incorretos. Tente novamente.");
       setLoading(false);

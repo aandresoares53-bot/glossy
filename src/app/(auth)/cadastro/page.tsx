@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
 import Link from "next/link";
 
 const S = {
@@ -169,17 +170,29 @@ export default function CadastroPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    const trimmedForm = { ...form, email: form.email.trim() };
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(trimmedForm),
     });
     const data = await res.json();
     if (!res.ok) {
       setError(data.error || "Erro ao criar conta.");
       setLoading(false);
+      return;
+    }
+    const result = await signIn("credentials", {
+      email: trimmedForm.email,
+      password: form.password,
+      redirect: false,
+    });
+    if (result?.error) {
+      setError("Conta criada! Faça login para continuar.");
+      setLoading(false);
+      router.push("/login");
     } else {
-      router.push("/login?registered=true");
+      router.push("/dashboard");
     }
   }
 
