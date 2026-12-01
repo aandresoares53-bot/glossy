@@ -8,11 +8,17 @@ export default async function AgendaPage() {
   const session = await auth();
   const userId = session!.user!.id!;
 
-  const appointments = await prisma.appointment.findMany({
-    where: { userId },
-    include: { service: true },
-    orderBy: [{ date: "asc" }, { startTime: "asc" }],
-  });
+  const [appointments, services] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { userId },
+      include: { service: true },
+      orderBy: [{ date: "asc" }, { startTime: "asc" }],
+    }),
+    prisma.service.findMany({
+      where: { userId },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -22,7 +28,7 @@ export default async function AgendaPage() {
         </h1>
         <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Gerencie seus agendamentos</p>
       </div>
-      <AgendaView appointments={appointments} />
+      <AgendaView appointments={appointments} services={services} />
     </div>
   );
 }
