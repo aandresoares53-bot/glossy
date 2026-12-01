@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Glossy – Sistema de Agendamento para Nail Designers
 
-## Getting Started
+SaaS completo de agendamento online com identidade visual feminina e sofisticada.
 
-First, run the development server:
+## Tecnologias
+
+- **Next.js 15** (App Router) + TypeScript
+- **Tailwind CSS** (v4)
+- **Prisma ORM** + PostgreSQL (Vercel Postgres / Neon)
+- **NextAuth v5** (autenticação com e-mail/senha)
+- **Pix nativo** (geração de BR Code + QR Code sem gateway)
+
+## Funcionalidades
+
+### Para a Nail Designer
+- Dashboard com resumo do dia e faturamento mensal
+- Gestão de serviços com CRUD completo
+- Agenda diária/semanal com ações rápidas (confirmar, concluir, cancelar)
+- CRM de clientes com histórico de atendimentos
+- Configuração de horários de trabalho e dias de atendimento
+- Link exclusivo de agendamento para Instagram/WhatsApp
+
+### Para as Clientes
+- Agendamento público sem criar conta
+- Calendário interativo com horários disponíveis em tempo real
+- Confirmação via WhatsApp
+
+### Sistema de Assinatura
+- 30 dias de trial gratuito ao criar conta
+- Cobrança mensal de R$ 39,90 via Pix
+- Bloqueio automático ao vencer o trial ou mensalidade
+- Painel Admin Master para aprovar pagamentos
+
+## Setup
 
 ```bash
+# 1. Instalar dependências
+npm install
+
+# 2. Configurar variáveis de ambiente
+cp .env.local.example .env.local
+# Editar .env.local com seus valores
+
+# 3. Criar banco de dados
+npx prisma db push
+
+# 4. Rodar em desenvolvimento
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variáveis de Ambiente
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+DATABASE_URL="postgresql://..."
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="seu-segredo-aqui"
+ADMIN_EMAIL="seu@email.com"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy na Vercel
 
-## Learn More
+1. Criar projeto no Vercel e conectar ao repositório
+2. Adicionar Vercel Postgres (ou Neon) nas integrações
+3. Configurar as variáveis de ambiente no painel da Vercel
+4. Deploy automático ao fazer push
 
-To learn more about Next.js, take a look at the following resources:
+## Painel Admin
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Acesse `/admin-master` com o e-mail configurado em `ADMIN_EMAIL` para:
+- Ver todas as nail designers cadastradas
+- Aprovar pagamentos e liberar +30 dias de acesso
+- Monitorar status das assinaturas

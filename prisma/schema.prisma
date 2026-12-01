@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  NAIL_DESIGNER
+  SUPER_ADMIN
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  BLOCKED
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  email              String             @unique
+  password           String?
+  name               String
+  role               Role               @default(NAIL_DESIGNER)
+  slug               String?            @unique
+  studioName         String?
+  phone              String?
+  bio                String?
+  address            String?
+  avatarUrl          String?
+  trialEndsAt        DateTime?
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  lastPaymentDate    DateTime?
+  nextBillingDate    DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  services       Service[]
+  workingHours   WorkingHours[]
+  blockedDates   BlockedDate[]
+  appointments   Appointment[]
+  clients        Client[]
+  paymentRequests PaymentRequest[]
+
+  @@map("users")
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  price       Float
+  duration    Int
+  imageUrl    String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("services")
+}
+
+model WorkingHours {
+  id          String   @id @default(cuid())
+  userId      String
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  lunchStart  String?
+  lunchEnd    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dayOfWeek])
+  @@map("working_hours")
+}
+
+model BlockedDate {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime
+  reason    String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("blocked_dates")
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  phone     String
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@map("clients")
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  userId      String
+  serviceId   String
+  clientId    String?
+  clientName  String
+  clientPhone String
+  clientNotes String?
+  date        DateTime
+  startTime   String
+  endTime     String
+  status      AppointmentStatus @default(PENDING)
+  price       Float
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service Service  @relation(fields: [serviceId], references: [id])
+  client  Client?  @relation(fields: [clientId], references: [id])
+
+  @@map("appointments")
+}
+
+model PaymentRequest {
+  id          String   @id @default(cuid())
+  userId      String
+  amount      Float
+  txId        String   @unique
+  status      String   @default("PENDING")
+  confirmedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payment_requests")
+}
