@@ -123,6 +123,18 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
           💬 Confirmar no WhatsApp
         </a>
         <p style={{ fontSize: "0.78rem", color: "#C0AEB3", marginTop: 16 }}>Envie para a nail designer confirmar seu horário.</p>
+        {cancelToken && bookedId && (
+          <div style={{ marginTop: 24, padding: "14px 16px", background: "#FBF5F7", borderRadius: 14, border: "1px solid #EDD8DC" }}>
+            <p style={{ fontSize: "0.78rem", color: "#7A6870", margin: "0 0 8px", fontWeight: 600 }}>Precisa cancelar?</p>
+            <a
+              href={`/agenda/cancelar/${cancelToken}?appointmentId=${bookedId}`}
+              style={{ fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline" }}
+            >
+              Cancelar este agendamento
+            </a>
+            <p style={{ fontSize: "0.72rem", color: "#C0AEB3", margin: "6px 0 0" }}>Guarde este link. O cancelamento deve ser feito com pelo menos 2h de antecedência.</p>
+          </div>
+        )}
       </div>
     );
   }
