@@ -216,6 +216,12 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <div style={{ textAlign: "right", marginTop: -10, marginBottom: 4 }}>
+              <Link href="/esqueci-senha" style={{ fontSize: "0.8rem", color: "#C97B8E", fontWeight: 600, textDecoration: "none" }}>
+                Esqueci minha senha
+              </Link>
+            </div>
+
             <button
               type="submit"
               disabled={loading}

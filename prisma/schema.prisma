@@ -39,10 +39,12 @@ model User {
   avatarUrl          String?
   trialEndsAt        DateTime?
   subscriptionStatus SubscriptionStatus @default(TRIAL)
-  lastPaymentDate    DateTime?
-  nextBillingDate    DateTime?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  lastPaymentDate       DateTime?
+  nextBillingDate       DateTime?
+  passwordResetToken    String?            @unique
+  passwordResetExpiry   DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
   services        Service[]
   workingHours    WorkingHours[]
