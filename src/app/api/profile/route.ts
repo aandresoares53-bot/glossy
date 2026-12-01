@@ -16,6 +16,7 @@ export async function PATCH(req: NextRequest) {
       bio: data.bio,
       address: data.address,
       avatarUrl: data.avatarUrl || null,
+      pixKey: data.pixKey ?? undefined,
     },
     select: {
       id: true,
@@ -27,6 +28,7 @@ export async function PATCH(req: NextRequest) {
       address: true,
       slug: true,
       avatarUrl: true,
+      pixKey: true,
     },
   });
 

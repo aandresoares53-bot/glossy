@@ -6,7 +6,7 @@ import { formatCurrency, formatPhone } from "@/lib/utils";
 type Service = { id: string; name: string; description: string | null; price: number; duration: number };
 type WorkingHour = { dayOfWeek: number; startTime: string; endTime: string; lunchStart: string | null; lunchEnd: string | null };
 
-const STEPS = ["Serviço", "Data", "Horário", "Seus dados", "Confirmação"];
+const STEPS = ["Serviço", "Data", "Horário", "Seus dados", "Confirmação", "Pagamento"];
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MONTHS_PT = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 
@@ -25,8 +25,18 @@ function serviceEmoji(name: string) {
   return "💅";
 }
 
-export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName, blockedDates = [] }: {
-  userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string; blockedDates?: string[];
+function PixCopyButton({ pixKey }: { pixKey: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button onClick={async () => { await navigator.clipboard.writeText(pixKey); setCopied(true); setTimeout(() => setCopied(false), 2500); }}
+      style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", border: "none", borderRadius: 12, padding: "12px 16px", fontSize: "0.85rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", flexShrink: 0, boxShadow: "0 4px 14px rgba(201,123,142,0.3)", whiteSpace: "nowrap" }}>
+      {copied ? "✓ Copiado" : "Copiar"}
+    </button>
+  );
+}
+
+export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName, blockedDates = [], pixKey }: {
+  userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string; blockedDates?: string[]; pixKey?: string | null;
 }) {
   const [step, setStep] = useState(0);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
@@ -363,13 +373,66 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
               ))}
             </div>
           </div>
-          <button onClick={handleBook} disabled={submitting}
+          <button onClick={pixKey ? () => setStep(5) : handleBook} disabled={submitting}
             style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
-            {submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento"}
+            {pixKey ? "Ir para pagamento 💳" : (submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento")}
           </button>
           <p style={{ textAlign: "center", fontSize: "0.75rem", color: "#C0AEB3", marginTop: 10 }}>
-            Após confirmar, você poderá avisar a nail designer pelo WhatsApp.
+            {pixKey ? "O pagamento é feito via PIX antes de confirmar." : "Após confirmar, você poderá avisar a nail designer pelo WhatsApp."}
           </p>
+        </div>
+      )}
+
+      {/* ── STEP 5: Pagamento PIX ── */}
+      {step === 5 && (
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <button onClick={() => setStep(4)} style={{ background: "white", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
+            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Pagamento</h2>
+          </div>
+
+          <div style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", borderRadius: 20, padding: "24px", textAlign: "center", marginBottom: 20, color: "white" }}>
+            <div style={{ fontSize: "0.85rem", opacity: 0.85, marginBottom: 4 }}>Valor a pagar</div>
+            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: "2.2rem", fontWeight: 700 }}>{formatCurrency(selectedService!.price)}</div>
+            <div style={{ fontSize: "0.78rem", opacity: 0.75, marginTop: 4 }}>{selectedService!.name}</div>
+          </div>
+
+          {pixKey ? (
+            <>
+              <div style={{ background: "white", borderRadius: 20, padding: "20px", border: "1px solid #F0E0E5", marginBottom: 16 }}>
+                <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 10 }}>Chave PIX</div>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <div style={{ flex: 1, background: "#FBF5F7", borderRadius: 12, padding: "12px 14px", fontSize: "0.9rem", color: "#2D2A2B", fontWeight: 600, border: "1px solid #EDD8DC", wordBreak: "break-all" }}>
+                    {pixKey}
+                  </div>
+                  <PixCopyButton pixKey={pixKey} />
+                </div>
+                <p style={{ fontSize: "0.75rem", color: "#9B8A8F", marginTop: 10, lineHeight: 1.6 }}>
+                  1. Abra seu banco e faça um Pix para a chave acima<br />
+                  2. Use o valor exato de {formatCurrency(selectedService!.price)}<br />
+                  3. Após pagar, clique no botão abaixo para confirmar
+                </p>
+              </div>
+
+              <button onClick={handleBook} disabled={submitting}
+                style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #25D366, #128C7E)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(37,211,102,0.4)", transition: "all 0.2s", marginBottom: 10 }}>
+                {submitting ? "⏳ Confirmando..." : "✅ Já paguei — Confirmar agendamento"}
+              </button>
+              <p style={{ textAlign: "center", fontSize: "0.75rem", color: "#C0AEB3" }}>
+                O agendamento será confirmado assim que a profissional verificar o pagamento.
+              </p>
+            </>
+          ) : (
+            <>
+              <p style={{ color: "#9B8A8F", fontSize: "0.9rem", textAlign: "center", marginBottom: 20 }}>
+                O pagamento será combinado diretamente com a profissional.
+              </p>
+              <button onClick={handleBook} disabled={submitting}
+                style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
+                {submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento"}
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

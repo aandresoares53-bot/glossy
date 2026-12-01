@@ -37,6 +37,7 @@ model User {
   bio                String?
   address            String?
   avatarUrl          String?
+  pixKey             String?
   trialEndsAt        DateTime?
   subscriptionStatus SubscriptionStatus @default(TRIAL)
   lastPaymentDate       DateTime?

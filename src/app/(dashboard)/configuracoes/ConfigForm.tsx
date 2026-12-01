@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app";
 
 export default function ConfigForm({ initialData }: {
-  initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null; avatarUrl: string | null };
+  initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null; avatarUrl: string | null; pixKey?: string | null };
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -16,6 +16,7 @@ export default function ConfigForm({ initialData }: {
     bio: initialData.bio || "",
     address: initialData.address || "",
     avatarUrl: initialData.avatarUrl || "",
+    pixKey: initialData.pixKey || "",
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -77,6 +78,12 @@ export default function ConfigForm({ initialData }: {
         <div>
           <label style={lbl}>Bio</label>
           <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} style={{ ...inp("bio"), resize: "none", height: 80 }} {...fp("bio")} placeholder="Conta um pouco sobre você e seu estúdio..." />
+        </div>
+
+        <div>
+          <label style={lbl}>Chave PIX (para receber pagamentos)</label>
+          <input value={form.pixKey} onChange={(e) => setForm({ ...form, pixKey: e.target.value })} style={inp("pix")} {...fp("pix")} placeholder="Telefone, CPF, e-mail ou chave aleatória" />
+          <p style={{ fontSize: "0.72rem", color: "#9B8A8F", marginTop: 5 }}>A chave PIX aparece para a cliente no passo de pagamento do agendamento.</p>
         </div>
 
         <div>
