@@ -13,7 +13,7 @@ export default async function ClientesPage() {
     include: {
       _count: { select: { appointments: { where: { status: "COMPLETED" } } } },
       appointments: {
-        where: { status: "COMPLETED" },
+        where: { status: { not: "CANCELLED" } },
         orderBy: { date: "desc" },
         take: 1,
         include: { service: true },

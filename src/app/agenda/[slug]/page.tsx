@@ -80,7 +80,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
             <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Agenda temporariamente indisponível.</p>
           </div>
         ) : (
-          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => d.date.toISOString().split("T")[0])} />
+          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} />
         )}
       </div>
     </div>

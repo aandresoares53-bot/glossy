@@ -16,28 +16,30 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const userId = searchParams.get("userId");
   const serviceId = searchParams.get("serviceId");
-  const dateStr = searchParams.get("date");
+  const dateStr = searchParams.get("date"); // "YYYY-MM-DD"
 
   if (!userId || !serviceId || !dateStr) {
     return NextResponse.json({ times: [] });
   }
 
-  const date = new Date(dateStr);
-  const dayOfWeek = date.getDay();
+  // Parse date as UTC midnight to match how appointments are stored
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const dateUTC = new Date(Date.UTC(year, month - 1, day));
+  const dayOfWeek = dateUTC.getUTCDay(); // 0=Sun … 6=Sat
+
+  const dayStart = dateUTC;
+  const dayEnd = new Date(Date.UTC(year, month - 1, day + 1));
 
   const [service, workingHour, blockedDate, existingAppointments] = await Promise.all([
     prisma.service.findFirst({ where: { id: serviceId, userId } }),
     prisma.workingHours.findFirst({ where: { userId, dayOfWeek, isActive: true } }),
     prisma.blockedDate.findFirst({
-      where: {
-        userId,
-        date: { gte: new Date(dateStr), lt: new Date(new Date(dateStr).getTime() + 86400000) },
-      },
+      where: { userId, date: { gte: dayStart, lt: dayEnd } },
     }),
     prisma.appointment.findMany({
       where: {
         userId,
-        date: { gte: new Date(dateStr), lt: new Date(new Date(dateStr).getTime() + 86400000) },
+        date: { gte: dayStart, lt: dayEnd },
         status: { notIn: ["CANCELLED"] },
       },
     }),
@@ -58,9 +60,12 @@ export async function GET(req: NextRequest) {
     end: timeToMinutes(a.endTime),
   }));
 
-  const now = new Date();
-  const isToday = date.toDateString() === now.toDateString();
-  const currentMin = isToday ? now.getHours() * 60 + now.getMinutes() + 30 : 0;
+  // Check if requested date is today (compare UTC dates)
+  const nowUTC = new Date();
+  const todayUTC = new Date(Date.UTC(nowUTC.getUTCFullYear(), nowUTC.getUTCMonth(), nowUTC.getUTCDate()));
+  const isToday = dateUTC.getTime() === todayUTC.getTime();
+  // Add 30-min buffer for same-day bookings, based on local time
+  const currentMin = isToday ? nowUTC.getHours() * 60 + nowUTC.getMinutes() + 30 : 0;
 
   const availableTimes: string[] = [];
   for (let t = startMin; t + duration <= endMin; t += 30) {

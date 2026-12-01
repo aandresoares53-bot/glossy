@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+function parseDateUTC(dateStr: string): Date {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
 export async function GET() {
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -21,10 +26,26 @@ export async function POST(req: NextRequest) {
   const { date, reason } = await req.json();
   if (!date) return NextResponse.json({ error: "Data obrigatória" }, { status: 400 });
 
+  const dateUTC = parseDateUTC(date);
+  const nextDay = new Date(dateUTC.getTime() + 86400000);
+
+  // Upsert to avoid duplicates
+  const existing = await prisma.blockedDate.findFirst({
+    where: { userId: session.user.id, date: { gte: dateUTC, lt: nextDay } },
+  });
+
+  if (existing) {
+    const updated = await prisma.blockedDate.update({
+      where: { id: existing.id },
+      data: { reason: reason || null },
+    });
+    return NextResponse.json(updated);
+  }
+
   const blocked = await prisma.blockedDate.create({
     data: {
       userId: session.user.id,
-      date: new Date(date),
+      date: dateUTC,
       reason: reason || null,
     },
   });
@@ -40,10 +61,13 @@ export async function DELETE(req: NextRequest) {
   const date = searchParams.get("date");
   if (!date) return NextResponse.json({ error: "Data obrigatória" }, { status: 400 });
 
+  const dateUTC = parseDateUTC(date);
+  const nextDay = new Date(dateUTC.getTime() + 86400000);
+
   await prisma.blockedDate.deleteMany({
     where: {
       userId: session.user.id,
-      date: new Date(date),
+      date: { gte: dateUTC, lt: nextDay },
     },
   });
 

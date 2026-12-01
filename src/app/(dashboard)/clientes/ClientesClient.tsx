@@ -85,7 +85,7 @@ export default function ClientesClient({ clients }: { clients: Client[] }) {
                 <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2 }}>📱 {formatPhone(client.phone)}</div>
                 {client.appointments[0] && (
                   <div style={{ fontSize: "0.73rem", color: "#C0AEB3", marginTop: 3 }}>
-                    📅 Último: {client.appointments[0].service.name} · {new Date(client.appointments[0].date).toLocaleDateString("pt-BR")}
+                    📅 Último: {client.appointments[0].service.name} · {new Date(String(client.appointments[0].date).split("T")[0] + "T12:00:00").toLocaleDateString("pt-BR")}
                   </div>
                 )}
               </div>
