@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app";
 
 export default function ConfigForm({ initialData }: {
   initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null; avatarUrl: string | null };

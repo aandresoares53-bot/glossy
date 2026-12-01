@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, generateSlug } from "@/lib/utils";
 import CopyLinkButton from "@/components/shared/CopyLinkButton";
 import LembretesPopup from "@/components/shared/LembretesPopup";
 
@@ -38,9 +38,21 @@ export default async function DashboardPage() {
     prisma.user.findUnique({ where: { id: userId }, select: { slug: true, studioName: true, name: true } }),
   ]);
 
+  // Auto-generate slug for users registered before slug was introduced
+  if (user && !user.slug) {
+    const baseSlug = generateSlug(user.studioName || user.name || "profissional");
+    let slug = baseSlug;
+    let counter = 1;
+    while (await prisma.user.findUnique({ where: { slug } })) {
+      slug = `${baseSlug}-${counter++}`;
+    }
+    await prisma.user.update({ where: { id: userId }, data: { slug } });
+    user.slug = slug;
+  }
+
   const monthRevenue = monthAppointments.reduce((acc, a) => acc + a.price, 0);
   const confirmedToday = todayAppointments.filter((a) => a.status === "CONFIRMED" || a.status === "PENDING").length;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app";
   const bookingLink = `${appUrl}/agenda/${user?.slug}`;
 
   const monthName = today.toLocaleDateString("pt-BR", { month: "long" });
