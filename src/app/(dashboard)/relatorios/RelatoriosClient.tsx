@@ -151,7 +151,7 @@ export default function RelatoriosClient({ months, topServices, allAppointments 
       {/* Month selector */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {months.map((m, i) => (
-          <button key={i} onClick={() => setSelectedMonth(i)} style={{ padding: "7px 14px", borderRadius: 10, border: "none", fontWeight: selectedMonth === i ? 700 : 500, fontSize: "0.8rem", cursor: "pointer", fontFamily: "inherit", background: selectedMonth === i ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "white", color: selectedMonth === i ? "white" : "#9B8A8F", boxShadow: selectedMonth === i ? "0 4px 14px rgba(201,123,142,0.3)" : "0 1px 4px rgba(0,0,0,0.06)", border: selectedMonth === i ? "none" : "1px solid #EDD8DC" }}>
+          <button key={i} onClick={() => setSelectedMonth(i)} style={{ padding: "7px 14px", borderRadius: 10, fontWeight: selectedMonth === i ? 700 : 500, fontSize: "0.8rem", cursor: "pointer", fontFamily: "inherit", background: selectedMonth === i ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "white", color: selectedMonth === i ? "white" : "#9B8A8F", boxShadow: selectedMonth === i ? "0 4px 14px rgba(201,123,142,0.3)" : "0 1px 4px rgba(0,0,0,0.06)", border: selectedMonth === i ? "none" : "1px solid #EDD8DC" }}>
             {m.label}
           </button>
         ))}
