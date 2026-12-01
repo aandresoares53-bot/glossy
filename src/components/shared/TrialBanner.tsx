@@ -3,28 +3,20 @@ import Link from "next/link";
 export default function TrialBanner({ daysLeft }: { daysLeft: number }) {
   return (
     <div style={{
-      background: "linear-gradient(90deg, #C97B8E, #B56B7E, #C97B8E)",
+      background: "linear-gradient(90deg, #FEF0F3, #F9E8EC, #FEF0F3)",
       backgroundSize: "200% 100%",
-      animation: "shimmer 3s linear infinite",
-      padding: "10px 20px",
-      textAlign: "center",
+      animation: "shimmer 4s linear infinite",
+      padding: "8px 16px",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      gap: 10,
-      position: "relative",
-      zIndex: 50,
+      gap: 8,
+      borderBottom: "1px solid #EDD8DC",
     }}>
-      <span style={{ fontSize: 14 }}>⏳</span>
-      <span style={{ color: "white", fontSize: 13, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-        Seu trial termina em{" "}
-        <strong>{daysLeft} dia{daysLeft !== 1 ? "s" : ""}</strong>.{" "}
-        <Link href="/assinatura" style={{
-          color: "white",
-          textDecoration: "underline",
-          fontWeight: 700,
-          opacity: 0.95,
-        }}>
+      <span style={{ fontSize: 13 }}>⏳</span>
+      <span style={{ color: "#A85E72", fontSize: "0.8rem", fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 500 }}>
+        Trial termina em <strong>{daysLeft} dia{daysLeft !== 1 ? "s" : ""}</strong>.{" "}
+        <Link href="/assinatura" style={{ color: "#C97B8E", textDecoration: "underline", fontWeight: 700 }}>
           Assinar por R$39,90/mês →
         </Link>
       </span>

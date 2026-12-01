@@ -9,7 +9,9 @@ const navItems = [
   { href: "/agenda", label: "Agenda", emoji: "📅" },
   { href: "/servicos", label: "Serviços", emoji: "✂️" },
   { href: "/clientes", label: "Clientes", emoji: "👥" },
-  { href: "/configuracoes", label: "Configurações", emoji: "⚙️" },
+  { href: "/estoque", label: "Estoque", emoji: "📦" },
+  { href: "/relatorios", label: "Relatórios", emoji: "📊" },
+  { href: "/configuracoes", label: "Config.", emoji: "⚙️" },
 ];
 
 export default function DashboardNav({ user }: { user: { name?: string | null; email?: string | null } }) {
