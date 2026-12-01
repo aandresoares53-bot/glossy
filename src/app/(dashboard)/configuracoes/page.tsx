@@ -14,19 +14,17 @@ export default async function ConfiguracoesPage() {
       where: { id: userId },
       select: { name: true, studioName: true, phone: true, bio: true, address: true, slug: true },
     }),
-    prisma.workingHours.findMany({
-      where: { userId },
-      orderBy: { dayOfWeek: "asc" },
-    }),
+    prisma.workingHours.findMany({ where: { userId }, orderBy: { dayOfWeek: "asc" } }),
   ]);
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div>
-        <h1 className="font-display text-3xl text-[#2D2A2B]">Configurações</h1>
-        <p className="text-[#9B8A8F] mt-1">Personalize seu perfil e horários</p>
+        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(1.6rem,4vw,2.2rem)", fontWeight: 700, color: "#2D2A2B", lineHeight: 1.2, marginBottom: 6 }}>
+          Configurações
+        </h1>
+        <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Personalize seu perfil e horários</p>
       </div>
-
       <ConfigForm initialData={user!} />
       <HorariosForm workingHours={workingHours} />
     </div>
