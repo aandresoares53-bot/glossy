@@ -15,10 +15,12 @@ export default async function AgendaPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div>
-        <h1 className="font-display text-3xl text-[#2D2A2B]">Agenda</h1>
-        <p className="text-[#9B8A8F] mt-1">Gerencie seus agendamentos</p>
+        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(1.6rem,4vw,2.2rem)", fontWeight: 700, color: "#2D2A2B", lineHeight: 1.2, marginBottom: 6 }}>
+          Agenda
+        </h1>
+        <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Gerencie seus agendamentos</p>
       </div>
       <AgendaView appointments={appointments} />
     </div>

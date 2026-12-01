@@ -3,7 +3,6 @@ export const dynamic = 'force-dynamic'
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatPhone } from "@/lib/utils";
-import { Users, MessageCircle, Calendar } from "lucide-react";
 
 export default async function ClientesPage() {
   const session = await auth();
@@ -24,41 +23,55 @@ export default async function ClientesPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div>
-        <h1 className="font-display text-3xl text-[#2D2A2B]">Clientes</h1>
-        <p className="text-[#9B8A8F] mt-1">{clients.length} cliente{clients.length !== 1 ? "s" : ""} cadastrada{clients.length !== 1 ? "s" : ""}</p>
+        <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(1.6rem,4vw,2.2rem)", fontWeight: 700, color: "#2D2A2B", lineHeight: 1.2, marginBottom: 6 }}>
+          Clientes
+        </h1>
+        <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>
+          {clients.length} cliente{clients.length !== 1 ? "s" : ""} cadastrada{clients.length !== 1 ? "s" : ""}
+        </p>
       </div>
 
       {clients.length === 0 ? (
-        <div className="card-glossy p-12 text-center">
-          <Users size={32} className="text-[#EDD8DC] mx-auto mb-3" />
-          <p className="text-[#9B8A8F]">Suas clientes aparecerão aqui depois do primeiro agendamento.</p>
+        <div style={{ background: "white", borderRadius: 20, padding: "48px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>👥</div>
+          <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>Suas clientes aparecerão aqui depois do primeiro agendamento.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {clients.map((client) => (
-            <div key={client.id} className="card-glossy p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full bg-[#F9EEF1] flex items-center justify-center shrink-0">
-                <span className="font-semibold text-[#C97B8E]">{client.name.charAt(0).toUpperCase()}</span>
+            <div key={client.id} style={{ background: "white", borderRadius: 20, padding: "16px 18px", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)", display: "flex", alignItems: "center", gap: 14 }}>
+              {/* Avatar */}
+              <div style={{ width: 46, height: 46, borderRadius: "50%", background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#C97B8E", fontSize: "1.1rem", border: "1px solid #EDD8DC", flexShrink: 0 }}>
+                {client.name.charAt(0).toUpperCase()}
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-[#2D2A2B] truncate">{client.name}</p>
-                <p className="text-xs text-[#9B8A8F]">{formatPhone(client.phone)}</p>
+
+              {/* Info */}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.95rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {client.name}
+                </div>
+                <div style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2 }}>📱 {formatPhone(client.phone)}</div>
                 {client.appointments[0] && (
-                  <p className="text-xs text-[#9B8A8F] flex items-center gap-1 mt-0.5">
-                    <Calendar size={10} />
-                    Último: {client.appointments[0].service.name} · {new Date(client.appointments[0].date).toLocaleDateString("pt-BR")}
-                  </p>
+                  <div style={{ fontSize: "0.73rem", color: "#C0AEB3", marginTop: 3 }}>
+                    📅 Último: {client.appointments[0].service.name} · {new Date(client.appointments[0].date).toLocaleDateString("pt-BR")}
+                  </div>
                 )}
               </div>
-              <div className="text-right shrink-0">
-                <p className="text-sm font-semibold text-[#C97B8E]">{client._count.appointments}</p>
-                <p className="text-xs text-[#9B8A8F]">atend.</p>
+
+              {/* Count */}
+              <div style={{ textAlign: "center", flexShrink: 0 }}>
+                <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#C97B8E", fontSize: "1.3rem", lineHeight: 1 }}>
+                  {client._count.appointments}
+                </div>
+                <div style={{ fontSize: "0.68rem", color: "#9B8A8F" }}>atend.</div>
               </div>
-              <a href={`https://wa.me/55${client.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer"
-                className="text-[#9B8A8F] hover:text-[#C97B8E] transition-colors">
-                <MessageCircle size={18} />
+
+              {/* WhatsApp */}
+              <a href={`https://wa.me/55${client.phone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer"
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 12, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: 18, flexShrink: 0 }}>
+                💬
               </a>
             </div>
           ))}
