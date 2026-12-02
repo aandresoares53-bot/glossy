@@ -24,6 +24,10 @@ function normalize(s: string): string {
     .substring(0, 25);
 }
 
+export function generateTxId(seed: string): string {
+  return seed.replace(/[^a-zA-Z0-9]/g, "").substring(0, 25) || "GLOSSY";
+}
+
 export function generatePixPayload(
   pixKey: string,
   merchantName: string,
