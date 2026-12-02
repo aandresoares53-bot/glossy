@@ -61,7 +61,6 @@ model User {
   clients          Client[]
   paymentRequests  PaymentRequest[]
   materials        Material[]
-  serviceMaterials ServiceMaterial[]
   waitlistEntries  Waitlist[]
 
   @@map("users")
