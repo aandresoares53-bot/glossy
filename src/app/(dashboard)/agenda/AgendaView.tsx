@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 
@@ -42,6 +42,8 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [copied, setCopied] = useState(false);
   const [localAppointments, setLocalAppointments] = useState(appointments);
 
+  useEffect(() => { setLocalAppointments(appointments); }, [appointments]);
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -56,12 +58,20 @@ export default function AgendaView({ appointments, services }: { appointments: A
   }
 
   async function updateStatus(id: string, status: string, apt?: Appointment) {
+    // Optimistic update — reflect change immediately
+    setLocalAppointments(prev => prev.map(a => a.id === id ? { ...a, status } : a));
+
     const res = await fetch(`/api/appointments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-    if (status === "COMPLETED" && res.ok) {
+    if (!res.ok) {
+      // Revert on failure
+      setLocalAppointments(prev => prev.map(a => a.id === id ? { ...a, status: apt?.status ?? a.status } : a));
+      return;
+    }
+    if (status === "COMPLETED") {
       const data = await res.json();
       if (data.reviewToken) setReviewBanner({ id, token: data.reviewToken });
     }
-    if (status === "CANCELLED" && res.ok && apt) {
+    if (status === "CANCELLED" && apt) {
       const d = new Date(apt.date);
       const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
       setCancelledNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime });
