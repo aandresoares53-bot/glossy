@@ -134,7 +134,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
                       {apt.status !== "COMPLETED" && apt.status !== "CANCELLED" && (
                         <div style={{ display: "flex", gap: 8 }}>
                           {apt.status === "PENDING" && (
-                            <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✓ Confirmar</button>
+                            <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "1.5px solid #15803D", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>💰 Confirmar pagamento</button>
                           )}
                           <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
                           <button onClick={() => updateStatus(apt.id, "CANCELLED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>

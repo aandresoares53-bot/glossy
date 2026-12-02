@@ -50,6 +50,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   const [focused, setFocused] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [booked, setBooked] = useState(false);
+  const [paidViaPix, setPaidViaPix] = useState(false);
   const [cancelToken, setCancelToken] = useState<string | null>(null);
   const [bookedId, setBookedId] = useState<string | null>(null);
 
@@ -89,7 +90,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   const days = getDaysInMonth(calYear, calMonth);
   const firstDayOfWeek = new Date(calYear, calMonth, 1).getDay();
 
-  async function handleBook() {
+  async function handleBook(fromPix = false) {
     if (!selectedService || !selectedDate || !selectedTime || !clientInfo.name || !clientInfo.phone) return;
     setSubmitting(true);
     const res = await fetch("/api/appointments", {
@@ -101,6 +102,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
       const data = await res.json();
       setCancelToken(data.cancelToken || null);
       setBookedId(data.id || null);
+      setPaidViaPix(fromPix);
       setBooked(true);
     }
   }
@@ -131,8 +133,46 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
 
   if (booked) {
     const dateStr = selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-    const msg = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n\nAguardo confirmação! 💅`);
-    const waLink = `https://wa.me/55${nailDesignerPhone.replace(/\D/g, "")}?text=${msg}`;
+
+    const msgNormal = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n\nAguardo confirmação! 💅`);
+    const msgPix = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar e paguei o adiantamento via PIX. Seguem os dados:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n💰 Valor pago: ${formatCurrency(selectedService!.price)}\n\nSegue o comprovante do PIX! ✅`);
+    const waLink = `https://wa.me/55${nailDesignerPhone.replace(/\D/g, "")}?text=${paidViaPix ? msgPix : msgNormal}`;
+
+    const cancelBlock = cancelToken && bookedId && (
+      <div style={{ marginTop: 20, padding: "14px 16px", background: "#FBF5F7", borderRadius: 14, border: "1px solid #EDD8DC" }}>
+        <p style={{ fontSize: "0.78rem", color: "#7A6870", margin: "0 0 8px", fontWeight: 600 }}>Precisa cancelar?</p>
+        <a href={`/agenda/cancelar/${cancelToken}?appointmentId=${bookedId}`} style={{ fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline" }}>
+          Cancelar este agendamento
+        </a>
+        <p style={{ fontSize: "0.72rem", color: "#C0AEB3", margin: "6px 0 0" }}>O cancelamento deve ser feito com pelo menos 2h de antecedência.</p>
+      </div>
+    );
+
+    if (paidViaPix) {
+      return (
+        <div style={{ background: "white", borderRadius: 24, padding: "36px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
+          <div style={{ width: 72, height: 72, background: "linear-gradient(135deg, #FFFBEB, #FEF3C7)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px", fontSize: 32 }}>⏳</div>
+          <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.6rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 8 }}>Aguardando confirmação</h2>
+          <p style={{ color: "#9B8A8F", fontSize: "0.88rem", marginBottom: 6 }}>{selectedService!.name}</p>
+          <p style={{ color: "#C97B8E", fontWeight: 700, fontSize: "0.95rem", marginBottom: 20 }}>
+            {dateStr} às {selectedTime}
+          </p>
+
+          <div style={{ background: "#FFFBEB", borderRadius: 14, padding: "14px 16px", border: "1px solid #FDE68A", marginBottom: 24, textAlign: "left" }}>
+            <p style={{ fontSize: "0.82rem", color: "#92400E", lineHeight: 1.6, margin: 0 }}>
+              <strong>Próximo passo:</strong> Envie o comprovante do PIX para {nailDesignerName} pelo WhatsApp. Seu horário será confirmado assim que o pagamento for verificado.
+            </p>
+          </div>
+
+          <a href={waLink} target="_blank" rel="noopener noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
+            💬 Enviar comprovante no WhatsApp
+          </a>
+          <p style={{ fontSize: "0.75rem", color: "#C0AEB3", marginTop: 12 }}>A mensagem já vem preenchida com seus dados. Só anexe o print do pagamento.</p>
+          {cancelBlock}
+        </div>
+      );
+    }
 
     return (
       <div style={{ background: "white", borderRadius: 24, padding: "48px 24px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
@@ -140,25 +180,14 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
         <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.7rem", fontWeight: 700, color: "#2D2A2B", marginBottom: 8 }}>Agendamento realizado!</h2>
         <p style={{ color: "#9B8A8F", fontSize: "0.9rem", marginBottom: 6 }}>{selectedService!.name}</p>
         <p style={{ color: "#C97B8E", fontWeight: 700, fontSize: "1rem", marginBottom: 28 }}>
-          {selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })} às {selectedTime}
+          {dateStr} às {selectedTime}
         </p>
         <a href={waLink} target="_blank" rel="noopener noreferrer"
           style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
           💬 Confirmar no WhatsApp
         </a>
         <p style={{ fontSize: "0.78rem", color: "#C0AEB3", marginTop: 16 }}>Envie para a nail designer confirmar seu horário.</p>
-        {cancelToken && bookedId && (
-          <div style={{ marginTop: 24, padding: "14px 16px", background: "#FBF5F7", borderRadius: 14, border: "1px solid #EDD8DC" }}>
-            <p style={{ fontSize: "0.78rem", color: "#7A6870", margin: "0 0 8px", fontWeight: 600 }}>Precisa cancelar?</p>
-            <a
-              href={`/agenda/cancelar/${cancelToken}?appointmentId=${bookedId}`}
-              style={{ fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline" }}
-            >
-              Cancelar este agendamento
-            </a>
-            <p style={{ fontSize: "0.72rem", color: "#C0AEB3", margin: "6px 0 0" }}>Guarde este link. O cancelamento deve ser feito com pelo menos 2h de antecedência.</p>
-          </div>
-        )}
+        {cancelBlock}
       </div>
     );
   }
@@ -479,7 +508,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                 </p>
               </div>
 
-              <button onClick={handleBook} disabled={submitting}
+              <button onClick={() => handleBook(true)} disabled={submitting}
                 style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #25D366, #128C7E)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(37,211,102,0.4)", transition: "all 0.2s", marginBottom: 10 }}>
                 {submitting ? "⏳ Confirmando..." : "✅ Já paguei o adiantamento"}
               </button>
