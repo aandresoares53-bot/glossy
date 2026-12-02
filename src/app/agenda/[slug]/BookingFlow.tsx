@@ -134,17 +134,22 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   if (booked) {
     const dateStr = selectedDate!.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
-    const msgNormal = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n\nAguardo confirmação! 💅`);
-    const msgPix = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar e paguei o adiantamento via PIX. Seguem os dados:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n💰 Valor pago: ${formatCurrency(selectedService!.price)}\n\nSegue o comprovante do PIX! ✅`);
+    const cancelUrl = cancelToken && bookedId
+      ? `${typeof window !== "undefined" ? window.location.origin : ""}/agenda/cancelar/${cancelToken}?appointmentId=${bookedId}`
+      : null;
+    const cancelNote = cancelUrl ? `\n\n🔗 Link para cancelar (caso precise): ${cancelUrl}` : "";
+
+    const msgNormal = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n\nAguardo confirmação! 💅${cancelNote}`);
+    const msgPix = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar e paguei o adiantamento via PIX. Seguem os dados:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n💰 Valor pago: ${formatCurrency(selectedService!.price)}\n\nSegue o comprovante do PIX! ✅${cancelNote}`);
     const waLink = `https://wa.me/55${nailDesignerPhone.replace(/\D/g, "")}?text=${paidViaPix ? msgPix : msgNormal}`;
 
-    const cancelBlock = cancelToken && bookedId && (
+    const cancelBlock = cancelUrl && (
       <div style={{ marginTop: 20, padding: "14px 16px", background: "#FBF5F7", borderRadius: 14, border: "1px solid #EDD8DC" }}>
         <p style={{ fontSize: "0.78rem", color: "#7A6870", margin: "0 0 8px", fontWeight: 600 }}>Precisa cancelar?</p>
-        <a href={`/agenda/cancelar/${cancelToken}?appointmentId=${bookedId}`} style={{ fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline" }}>
+        <a href={cancelUrl} style={{ fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline", wordBreak: "break-all" }}>
           Cancelar este agendamento
         </a>
-        <p style={{ fontSize: "0.72rem", color: "#C0AEB3", margin: "6px 0 0" }}>O cancelamento deve ser feito com pelo menos 2h de antecedência.</p>
+        <p style={{ fontSize: "0.72rem", color: "#C0AEB3", margin: "6px 0 0" }}>Guarde este link. Cancelamento com pelo menos 2h de antecedência.</p>
       </div>
     );
 

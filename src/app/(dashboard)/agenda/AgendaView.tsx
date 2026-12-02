@@ -29,6 +29,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [error, setError] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
   const [reviewBanner, setReviewBanner] = useState<{ id: string; token: string } | null>(null);
+  const [cancelledNotify, setCancelledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const today = new Date();
@@ -38,11 +39,16 @@ export default function AgendaView({ appointments, services }: { appointments: A
     ? appointments.filter((a) => { const d = new Date(a.date); d.setHours(0,0,0,0); return d.getTime() === today.getTime(); })
     : appointments.filter((a) => new Date(a.date) >= today);
 
-  async function updateStatus(id: string, status: string) {
+  async function updateStatus(id: string, status: string, apt?: Appointment) {
     const res = await fetch(`/api/appointments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
     if (status === "COMPLETED" && res.ok) {
       const data = await res.json();
       if (data.reviewToken) setReviewBanner({ id, token: data.reviewToken });
+    }
+    if (status === "CANCELLED" && res.ok && apt) {
+      const d = new Date(apt.date);
+      const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+      setCancelledNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime });
     }
     router.refresh();
   }
@@ -137,7 +143,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
                             <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "1.5px solid #15803D", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>💰 Confirmar pagamento</button>
                           )}
                           <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
-                          <button onClick={() => updateStatus(apt.id, "CANCELLED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
+                          <button onClick={() => updateStatus(apt.id, "CANCELLED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
                           <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }}>💬</a>
                         </div>
                       )}
@@ -147,6 +153,31 @@ export default function AgendaView({ appointments, services }: { appointments: A
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── BANNER: Avisar cliente sobre cancelamento ── */}
+      {cancelledNotify && (
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 80, background: "white", borderRadius: 20, padding: "16px 20px", border: "2px solid #EF4444", boxShadow: "0 8px 32px rgba(239,68,68,0.2)", maxWidth: 460, width: "90%", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>❌ Agendamento cancelado</div>
+              <div style={{ color: "#9B8A8F", fontSize: "0.78rem", marginTop: 3 }}>Deseja avisar {cancelledNotify.clientName} pelo WhatsApp?</div>
+            </div>
+            <button onClick={() => setCancelledNotify(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 18, lineHeight: 1, padding: 0 }}>✕</button>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a
+              href={`https://wa.me/55${cancelledNotify.clientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${cancelledNotify.clientName}! Precisamos cancelar seu agendamento:\n\n💅 ${cancelledNotify.serviceName}\n📅 ${cancelledNotify.dateStr.charAt(0).toUpperCase() + cancelledNotify.dateStr.slice(1)} às ${cancelledNotify.startTime}\n\nPedimos desculpas pelo inconveniente. Entre em contato para remarcar! 🌸`)}`}
+              target="_blank" rel="noopener noreferrer"
+              onClick={() => setCancelledNotify(null)}
+              style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px", borderRadius: 12, textDecoration: "none" }}>
+              💬 Avisar pelo WhatsApp
+            </a>
+            <button onClick={() => setCancelledNotify(null)} style={{ padding: "10px 16px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.82rem", cursor: "pointer", fontFamily: "inherit" }}>
+              Não avisar
+            </button>
+          </div>
         </div>
       )}
 
