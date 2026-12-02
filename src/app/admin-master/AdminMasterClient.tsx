@@ -173,12 +173,12 @@ export default function AdminMasterClient({ users: initialUsers, appointments: i
   }
 
   const tabStyle = (t: TabType): React.CSSProperties => ({
-    padding: "9px 18px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit",
+    padding: "9px 18px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit",
     fontWeight: tab === t ? 700 : 500, fontSize: "0.85rem",
     background: tab === t ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "white",
     color: tab === t ? "white" : "#7A6870",
     boxShadow: tab === t ? "0 4px 14px rgba(201,123,142,0.3)" : "none",
-    border: tab === t ? "none" : "1.5px solid #EDD8DC" as unknown as "none",
+    border: tab === t ? "none" : "1.5px solid #EDD8DC",
   });
 
   const counts: Record<TabType, number> = { profissionais: filteredUsers.length, agendamentos: filteredApts.length, servicos: filteredSvcs.length, clientes: filteredClients.length };
