@@ -1,33 +1,34 @@
-import twilio from "twilio";
-
-const accountSid = process.env.TWILIO_ACCOUNT_SID;
-const authToken  = process.env.TWILIO_AUTH_TOKEN;
-const fromNumber = process.env.TWILIO_WHATSAPP_FROM; // ex: whatsapp:+14155238886
-
-function getClient() {
-  if (!accountSid || !authToken) return null;
-  return twilio(accountSid, authToken);
-}
+const ZAPI_CHANNEL_ID = process.env.ZAPI_CHANNEL_ID;
+const ZAPI_TOKEN      = process.env.ZAPI_TOKEN;
+const ZAPI_BASE       = "https://api.omni.z-api.io/v1/channels";
 
 function formatPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
-  // Add Brazil country code if not present
-  const withCountry = digits.startsWith("55") ? digits : `55${digits}`;
-  return `whatsapp:+${withCountry}`;
+  return digits.startsWith("55") ? digits : `55${digits}`;
 }
 
 export async function sendWhatsApp(to: string, body: string) {
-  const client = getClient();
-  if (!client || !fromNumber || !to) return;
+  if (!ZAPI_CHANNEL_ID || !ZAPI_TOKEN || !to) return;
 
   try {
-    await client.messages.create({
-      from: fromNumber,
-      to: formatPhone(to),
-      body,
+    const res = await fetch(`${ZAPI_BASE}/${ZAPI_CHANNEL_ID}/messages/send-text`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "token": ZAPI_TOKEN,
+      },
+      body: JSON.stringify({
+        phoneNumber: formatPhone(to),
+        message: body,
+      }),
     });
+
+    if (!res.ok) {
+      const err = await res.text();
+      console.error("[Z-API]", res.status, err);
+    }
   } catch (err) {
-    console.error("[WhatsApp]", err);
+    console.error("[Z-API]", err);
   }
 }
 
