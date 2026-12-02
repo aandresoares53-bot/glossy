@@ -190,7 +190,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
                       {apt.status !== "COMPLETED" && apt.status !== "CANCELLED" && (
                         <div style={{ display: "flex", gap: 8 }}>
                           {apt.status === "PENDING" && (
-                            <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "1.5px solid #15803D", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>💰 Confirmar pagamento</button>
+                            <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #15803D, #166534)", color: "white", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 8px rgba(21,128,61,0.3)" }}>✅ Confirmar pagamento</button>
                           )}
                           <button onClick={() => { setRescheduling(apt); setRescheduleForm({ date: "", startTime: apt.startTime }); }} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FFF7ED", color: "#C2410C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>📅 Reagendar</button>
                           <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>

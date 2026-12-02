@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { formatCurrency, formatPhone } from "@/lib/utils";
+import { PixQrCode } from "./PixQrCode";
 
 type Service = { id: string; name: string; description: string | null; price: number; duration: number };
 type WorkingHour = { dayOfWeek: number; startTime: string; endTime: string; lunchStart: string | null; lunchEnd: string | null };
@@ -498,6 +499,11 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
 
           {effectivePixKey ? (
             <>
+              {/* QR Code PIX */}
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
+                <PixQrCode pixKey={effectivePixKey} merchantName={nailDesignerName} amount={selectedService!.price} />
+              </div>
+
               <div style={{ background: "white", borderRadius: 20, padding: "20px", border: "1px solid #F0E0E5", marginBottom: 16 }}>
                 <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 10 }}>Chave PIX</div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -507,7 +513,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                   <PixCopyButton pixKey={effectivePixKey} />
                 </div>
                 <p style={{ fontSize: "0.75rem", color: "#9B8A8F", marginTop: 10, lineHeight: 1.6 }}>
-                  1. Abra seu banco e faça um Pix para a chave acima<br />
+                  1. Escaneie o QR Code acima ou copie a chave PIX<br />
                   2. Use o valor exato de {formatCurrency(selectedService!.price)}<br />
                   3. Após pagar, clique no botão abaixo para confirmar
                 </p>
