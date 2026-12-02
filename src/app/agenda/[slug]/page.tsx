@@ -91,7 +91,12 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
           </div>
         ) : (
           <>
-            <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} pixKey={user.pixKey} cancellationPolicy={user.cancellationPolicy} />
+            {(() => {
+            // Use phone field; if empty, fall back to pixKey when it looks like a phone number
+            const pixAsPhone = user.pixKey ? user.pixKey.replace(/\D/g, "") : "";
+            const resolvedPhone = user.phone || (pixAsPhone.length >= 10 && pixAsPhone.length <= 11 ? pixAsPhone : "");
+            return <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={resolvedPhone} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} pixKey={user.pixKey} cancellationPolicy={user.cancellationPolicy} />;
+          })()}
             <ReviewsSection reviews={reviews.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }))} avgRating={avgRating} />
           </>
         )}
