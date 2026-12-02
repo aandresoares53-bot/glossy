@@ -38,6 +38,8 @@ function PixCopyButton({ pixKey }: { pixKey: string }) {
 export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName, blockedDates = [], pixKey }: {
   userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string; blockedDates?: string[]; pixKey?: string | null;
 }) {
+  // Usa a chave PIX cadastrada ou o telefone como fallback
+  const effectivePixKey = pixKey || (nailDesignerPhone ? nailDesignerPhone.replace(/\D/g, "") : null);
   const [step, setStep] = useState(0);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -373,39 +375,51 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
               ))}
             </div>
           </div>
-          <button onClick={pixKey ? () => setStep(5) : handleBook} disabled={submitting}
+          <button onClick={effectivePixKey ? () => setStep(5) : handleBook} disabled={submitting}
             style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
-            {pixKey ? "Ir para pagamento 💳" : (submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento")}
+            {effectivePixKey ? "Pagar adiantamento 💳" : (submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento")}
           </button>
           <p style={{ textAlign: "center", fontSize: "0.75rem", color: "#C0AEB3", marginTop: 10 }}>
-            {pixKey ? "O pagamento é feito via PIX antes de confirmar." : "Após confirmar, você poderá avisar a nail designer pelo WhatsApp."}
+            {effectivePixKey ? "É necessário pagar um adiantamento via PIX para confirmar." : "Após confirmar, você poderá avisar a nail designer pelo WhatsApp."}
           </p>
         </div>
       )}
 
-      {/* ── STEP 5: Pagamento PIX ── */}
+      {/* ── STEP 5: Adiantamento PIX ── */}
       {step === 5 && (
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
             <button onClick={() => setStep(4)} style={{ background: "white", border: "2px solid #EDD8DC", borderRadius: 12, width: 40, height: 40, cursor: "pointer", fontSize: "1.1rem", color: "#9B8A8F", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B" }}>Pagamento</h2>
+            <div>
+              <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.5rem", fontWeight: 700, color: "#2D2A2B", lineHeight: 1 }}>Adiantamento</h2>
+              <p style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 3 }}>Sinal para garantir seu horário</p>
+            </div>
           </div>
 
-          <div style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", borderRadius: 20, padding: "24px", textAlign: "center", marginBottom: 20, color: "white" }}>
-            <div style={{ fontSize: "0.85rem", opacity: 0.85, marginBottom: 4 }}>Valor a pagar</div>
+          {/* Valor card */}
+          <div style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", borderRadius: 20, padding: "24px", textAlign: "center", marginBottom: 16, color: "white" }}>
+            <div style={{ fontSize: "0.85rem", opacity: 0.85, marginBottom: 4 }}>Valor do adiantamento</div>
             <div style={{ fontFamily: "'Playfair Display', serif", fontSize: "2.2rem", fontWeight: 700 }}>{formatCurrency(selectedService!.price)}</div>
             <div style={{ fontSize: "0.78rem", opacity: 0.75, marginTop: 4 }}>{selectedService!.name}</div>
           </div>
 
-          {pixKey ? (
+          {/* Aviso de adiantamento */}
+          <div style={{ background: "#FFFBEB", borderRadius: 14, padding: "12px 16px", border: "1px solid #FDE68A", marginBottom: 16, display: "flex", gap: 10, alignItems: "flex-start" }}>
+            <span style={{ fontSize: "1rem", flexShrink: 0 }}>💡</span>
+            <p style={{ fontSize: "0.78rem", color: "#92400E", lineHeight: 1.5, margin: 0 }}>
+              Este valor é um <strong>adiantamento (sinal)</strong> para confirmar seu horário. O agendamento só será confirmado após o pagamento.
+            </p>
+          </div>
+
+          {effectivePixKey ? (
             <>
               <div style={{ background: "white", borderRadius: 20, padding: "20px", border: "1px solid #F0E0E5", marginBottom: 16 }}>
                 <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 10 }}>Chave PIX</div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <div style={{ flex: 1, background: "#FBF5F7", borderRadius: 12, padding: "12px 14px", fontSize: "0.9rem", color: "#2D2A2B", fontWeight: 600, border: "1px solid #EDD8DC", wordBreak: "break-all" }}>
-                    {pixKey}
+                    {effectivePixKey}
                   </div>
-                  <PixCopyButton pixKey={pixKey} />
+                  <PixCopyButton pixKey={effectivePixKey} />
                 </div>
                 <p style={{ fontSize: "0.75rem", color: "#9B8A8F", marginTop: 10, lineHeight: 1.6 }}>
                   1. Abra seu banco e faça um Pix para a chave acima<br />
@@ -416,10 +430,10 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
 
               <button onClick={handleBook} disabled={submitting}
                 style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #25D366, #128C7E)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(37,211,102,0.4)", transition: "all 0.2s", marginBottom: 10 }}>
-                {submitting ? "⏳ Confirmando..." : "✅ Já paguei — Confirmar agendamento"}
+                {submitting ? "⏳ Confirmando..." : "✅ Já paguei o adiantamento"}
               </button>
               <p style={{ textAlign: "center", fontSize: "0.75rem", color: "#C0AEB3" }}>
-                O agendamento será confirmado assim que a profissional verificar o pagamento.
+                Seu horário será confirmado assim que a profissional verificar o pagamento.
               </p>
             </>
           ) : (

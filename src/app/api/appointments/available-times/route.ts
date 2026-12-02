@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
       if (t >= lunchStart && t < lunchEnd) continue;
       if (t < lunchStart && t + duration > lunchStart) continue;
     }
-    const overlaps = bookedSlots.some((s) => t < s.end && t + duration > s.start);
+    const overlaps = bookedSlots.some((s) => t < s.end + 15 && t + duration > s.start);
     if (!overlaps) {
       availableTimes.push(minutesToTime(t));
     }
