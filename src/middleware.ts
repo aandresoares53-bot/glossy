@@ -20,7 +20,12 @@ export default auth((req) => {
     pathname.startsWith("/avaliar/") ||
     pathname.startsWith("/cancelar/") ||
     pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon");
+    pathname.startsWith("/favicon") ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname === "/sw.js" ||
+    pathname.startsWith("/icon-") ||
+    pathname === "/apple-touch-icon.png";
 
   if (!isLoggedIn && !isPublicPath) {
     return NextResponse.redirect(new URL("/login", req.url));
