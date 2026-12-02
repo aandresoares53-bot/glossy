@@ -145,7 +145,8 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
 
     const msgNormal = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n\nAguardo confirmação! 💅${cancelNote}`);
     const msgPix = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar e paguei o adiantamento via PIX. Seguem os dados:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n💰 Valor pago: ${formatCurrency(selectedService!.price)}\n\nSegue o comprovante do PIX! ✅${cancelNote}`);
-    const waLink = `https://wa.me/55${nailDesignerPhone.replace(/\D/g, "")}?text=${paidViaPix ? msgPix : msgNormal}`;
+    const cleanPhone = nailDesignerPhone.replace(/\D/g, "");
+    const waLink = cleanPhone ? `https://wa.me/55${cleanPhone}?text=${paidViaPix ? msgPix : msgNormal}` : null;
 
     const cancelBlock = cancelUrl && (
       <div style={{ marginTop: 20, padding: "14px 16px", background: "#FBF5F7", borderRadius: 14, border: "1px solid #EDD8DC" }}>
@@ -173,11 +174,17 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
             </p>
           </div>
 
-          <a href={waLink} target="_blank" rel="noopener noreferrer"
-            style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
-            💬 Enviar comprovante no WhatsApp
-          </a>
-          <p style={{ fontSize: "0.75rem", color: "#C0AEB3", marginTop: 12 }}>A mensagem já vem preenchida com seus dados. Só anexe o print do pagamento.</p>
+          {waLink ? (
+            <>
+              <a href={waLink} target="_blank" rel="noopener noreferrer"
+                style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
+                💬 Enviar comprovante no WhatsApp
+              </a>
+              <p style={{ fontSize: "0.75rem", color: "#C0AEB3", marginTop: 12 }}>A mensagem já vem preenchida com seus dados. Só anexe o print do pagamento.</p>
+            </>
+          ) : (
+            <p style={{ fontSize: "0.82rem", color: "#9B8A8F", marginTop: 8 }}>Entre em contato com {nailDesignerName} para enviar o comprovante.</p>
+          )}
           {cancelBlock}
         </div>
       );
@@ -191,11 +198,17 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
         <p style={{ color: "#C97B8E", fontWeight: 700, fontSize: "1rem", marginBottom: 28 }}>
           {dateStr} às {selectedTime}
         </p>
-        <a href={waLink} target="_blank" rel="noopener noreferrer"
-          style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
-          💬 Confirmar no WhatsApp
-        </a>
-        <p style={{ fontSize: "0.78rem", color: "#C0AEB3", marginTop: 16 }}>Envie para a nail designer confirmar seu horário.</p>
+        {waLink ? (
+          <>
+            <a href={waLink} target="_blank" rel="noopener noreferrer"
+              style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "#25D366", color: "white", fontWeight: 700, fontSize: "1rem", padding: "14px 28px", borderRadius: 16, textDecoration: "none", boxShadow: "0 4px 20px rgba(37,211,102,0.35)" }}>
+              💬 Confirmar no WhatsApp
+            </a>
+            <p style={{ fontSize: "0.78rem", color: "#C0AEB3", marginTop: 16 }}>Envie para a nail designer confirmar seu horário.</p>
+          </>
+        ) : (
+          <p style={{ fontSize: "0.82rem", color: "#9B8A8F", marginTop: 16 }}>Aguarde a confirmação de {nailDesignerName}. Você receberá um contato em breve.</p>
+        )}
         {cancelBlock}
       </div>
     );
