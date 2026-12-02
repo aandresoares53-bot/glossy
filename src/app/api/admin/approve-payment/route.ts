@@ -12,10 +12,17 @@ export async function POST(req: NextRequest) {
 
   const { userId } = await req.json();
 
+  // Fetch before update to check first payment and referral
+  const userBefore = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { lastPaymentDate: true, referredById: true },
+  });
+  const isFirstPayment = !userBefore?.lastPaymentDate;
+
   const now = new Date();
   const nextBillingDate = addDays(now, 30);
 
-  const user = await prisma.user.update({
+  await prisma.user.update({
     where: { id: userId },
     data: {
       subscriptionStatus: "ACTIVE",
@@ -29,6 +36,30 @@ export async function POST(req: NextRequest) {
     where: { userId, status: { in: ["PENDING", "AWAITING_CONFIRMATION"] } },
     data: { status: "CONFIRMED", confirmedAt: now },
   });
+
+  // Reward referrer with +15 days on first payment
+  if (isFirstPayment && userBefore?.referredById) {
+    const referrer = await prisma.user.findUnique({
+      where: { id: userBefore.referredById },
+      select: { subscriptionStatus: true, trialEndsAt: true, nextBillingDate: true },
+    });
+    if (referrer) {
+      const baseDate =
+        referrer.subscriptionStatus === "ACTIVE" && referrer.nextBillingDate
+          ? new Date(referrer.nextBillingDate)
+          : referrer.trialEndsAt
+          ? new Date(referrer.trialEndsAt)
+          : new Date();
+      baseDate.setDate(baseDate.getDate() + 15);
+      await prisma.user.update({
+        where: { id: userBefore.referredById },
+        data:
+          referrer.subscriptionStatus === "ACTIVE"
+            ? { nextBillingDate: baseDate }
+            : { trialEndsAt: baseDate },
+      });
+    }
+  }
 
   return NextResponse.json({ success: true, nextBillingDate });
 }

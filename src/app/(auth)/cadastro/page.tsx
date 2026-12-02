@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 
@@ -155,12 +155,27 @@ const S = {
 };
 
 export default function CadastroPage() {
+  return (
+    <Suspense>
+      <CadastroForm />
+    </Suspense>
+  );
+}
+
+function CadastroForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [form, setForm] = useState({ name: "", email: "", password: "", studioName: "", phone: "" });
+  const [ref, setRef] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [focusedField, setFocusedField] = useState<string | null>(null);
+
+  useEffect(() => {
+    const r = searchParams.get("ref");
+    if (r) setRef(r);
+  }, [searchParams]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -174,7 +189,7 @@ export default function CadastroPage() {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(trimmedForm),
+      body: JSON.stringify({ ...trimmedForm, ref }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -219,6 +234,11 @@ export default function CadastroPage() {
           <div style={{ marginTop: 12 }}>
             <span style={S.trialBadge}>✦ 30 dias grátis para começar</span>
           </div>
+          {ref && (
+            <div style={{ marginTop: 8, fontSize: "0.75rem", color: "#9B8A8F", textAlign: "center" }}>
+              🎁 Você foi indicada por uma colega
+            </div>
+          )}
         </div>
 
         {/* Card */}

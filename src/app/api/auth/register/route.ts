@@ -5,7 +5,7 @@ import { generateSlug, addDays } from "@/lib/utils";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, password, studioName, phone } = await req.json();
+    const { name, email, password, studioName, phone, ref } = await req.json();
 
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Campos obrigatórios faltando." }, { status: 400 });
@@ -30,6 +30,13 @@ export async function POST(req: NextRequest) {
       slug = `${baseSlug}-${counter++}`;
     }
 
+    // Resolve referrer by slug
+    let referredById: string | undefined;
+    if (ref && typeof ref === "string") {
+      const referrer = await prisma.user.findUnique({ where: { slug: ref }, select: { id: true } });
+      if (referrer) referredById = referrer.id;
+    }
+
     const now = new Date();
     const user = await prisma.user.create({
       data: {
@@ -41,6 +48,7 @@ export async function POST(req: NextRequest) {
         slug,
         trialEndsAt: addDays(now, 30),
         subscriptionStatus: "TRIAL",
+        ...(referredById ? { referredById } : {}),
       },
     });
 

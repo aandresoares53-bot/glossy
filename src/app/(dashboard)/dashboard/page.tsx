@@ -20,7 +20,7 @@ export default async function DashboardPage() {
   const dayAfterTomorrow = new Date(tomorrow);
   dayAfterTomorrow.setDate(dayAfterTomorrow.getDate() + 1);
 
-  const [todayAppointments, tomorrowAppointments, monthAppointments, totalClients, user] = await Promise.all([
+  const [todayAppointments, tomorrowAppointments, monthAppointments, totalClients, user, referralCount] = await Promise.all([
     prisma.appointment.findMany({
       where: { userId, date: { gte: today, lt: tomorrow }, status: { not: "CANCELLED" } },
       include: { service: true },
@@ -36,6 +36,7 @@ export default async function DashboardPage() {
     }),
     prisma.client.count({ where: { userId } }),
     prisma.user.findUnique({ where: { id: userId }, select: { slug: true, studioName: true, name: true } }),
+    prisma.user.count({ where: { referredById: userId } }),
   ]);
 
   // Auto-generate slug for users registered before slug was introduced
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
   const confirmedToday = todayAppointments.filter((a) => a.status === "CONFIRMED" || a.status === "PENDING").length;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app";
   const bookingLink = `${appUrl}/agenda/${user?.slug}`;
+  const referralLink = `${appUrl}/cadastro?ref=${user?.slug}`;
 
   const monthName = today.toLocaleDateString("pt-BR", { month: "long" });
 
@@ -145,6 +147,27 @@ export default async function DashboardPage() {
             {bookingLink}
           </div>
           <CopyLinkButton link={bookingLink} />
+        </div>
+      </div>
+
+      {/* Referral link */}
+      <div style={{ background: "white", borderRadius: 20, padding: "20px", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, border: "1px solid #EDD8DC" }}>🎁</div>
+          <div>
+            <h2 style={{ fontSize: "0.95rem", fontWeight: 700, color: "#2D2A2B" }}>Indique e ganhe</h2>
+            <p style={{ fontSize: "0.78rem", color: "#9B8A8F" }}>
+              {referralCount > 0
+                ? `${referralCount} indicada${referralCount !== 1 ? "s" : ""} · +${referralCount * 15} dias ganhos`
+                : "Indique uma colega e ganhe +15 dias por indicação confirmada"}
+            </p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+          <div style={{ flex: 1, background: "#FBF5F7", borderRadius: 12, padding: "11px 14px", fontSize: "0.82rem", color: "#7A6870", border: "1px solid #EDD8DC", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" as const }}>
+            {referralLink}
+          </div>
+          <CopyLinkButton link={referralLink} />
         </div>
       </div>
 
