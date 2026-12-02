@@ -22,7 +22,9 @@ const emptyForm = { clientName: "", clientPhone: "", clientNotes: "", serviceId:
 
 export default function AgendaView({ appointments, services }: { appointments: Appointment[]; services: Service[] }) {
   const router = useRouter();
-  const [view, setView] = useState<"today" | "list">("today");
+  const [view, setView] = useState<"today" | "list" | "calendar">("today");
+  const [calMonth, setCalMonth] = useState(() => { const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return d; });
+  const [calSelected, setCalSelected] = useState<string | null>(null);
   const [modal, setModal] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(false);
@@ -138,7 +140,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
 
   const selectedService = services.find(s => s.id === form.serviceId);
 
-  const tabBtn = (v: "today" | "list") => ({
+  const tabBtn = (v: "today" | "list" | "calendar") => ({
     padding: "9px 20px", borderRadius: 12, fontSize: "0.85rem", fontWeight: 600,
     border: view === v ? "none" : "1px solid #EDD8DC",
     background: view === v ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "white",
@@ -153,13 +155,132 @@ export default function AgendaView({ appointments, services }: { appointments: A
         <div style={{ display: "flex", gap: 10 }}>
           <button onClick={() => setView("today")} style={tabBtn("today")}>📅 Hoje</button>
           <button onClick={() => setView("list")} style={tabBtn("list")}>🗓 Próximos</button>
+          <button onClick={() => setView("calendar")} style={tabBtn("calendar")}>📆 Calendário</button>
         </div>
         <button onClick={() => { setForm(emptyForm); setError(""); setModal(true); }} style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px 18px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
           + Novo agendamento
         </button>
       </div>
 
-      {Object.keys(grouped).length === 0 ? (
+      {/* ── CALENDAR VIEW ── */}
+      {view === "calendar" && (() => {
+        const WEEKDAYS_SHORT = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+        const MONTHS_PT = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+        const year = calMonth.getFullYear();
+        const month = calMonth.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells: (number | null)[] = [...Array(firstDay).fill(null), ...Array.from({length: daysInMonth}, (_,i) => i+1)];
+        while (cells.length % 7 !== 0) cells.push(null);
+
+        const aptsByDay: Record<string, Appointment[]> = {};
+        localAppointments.forEach(a => {
+          const key = new Date(a.date).toISOString().split("T")[0];
+          if (!aptsByDay[key]) aptsByDay[key] = [];
+          aptsByDay[key].push(a);
+        });
+
+        const statusDot: Record<string, string> = { CONFIRMED:"#15803D", PENDING:"#B45309", COMPLETED:"#1D4ED8", CANCELLED:"#B91C1C" };
+        const todayStr = today.toISOString().split("T")[0];
+
+        const selectedApts = calSelected ? (aptsByDay[calSelected] || []) : [];
+
+        return (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Month nav */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "white", borderRadius: 16, padding: "12px 16px", border: "1px solid #F0E0E5" }}>
+              <button onClick={() => { const d = new Date(calMonth); d.setMonth(d.getMonth()-1); setCalMonth(d); setCalSelected(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem", color: "#9B8A8F", padding: "0 8px" }}>‹</button>
+              <span style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#2D2A2B", fontSize: "1rem" }}>{MONTHS_PT[month]} {year}</span>
+              <button onClick={() => { const d = new Date(calMonth); d.setMonth(d.getMonth()+1); setCalMonth(d); setCalSelected(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem", color: "#9B8A8F", padding: "0 8px" }}>›</button>
+            </div>
+
+            {/* Grid */}
+            <div style={{ background: "white", borderRadius: 20, border: "1px solid #F0E0E5", overflow: "hidden" }}>
+              {/* Weekday headers */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", borderBottom: "1px solid #F0E0E5" }}>
+                {WEEKDAYS_SHORT.map(d => (
+                  <div key={d} style={{ textAlign: "center", padding: "10px 0", fontSize: "0.72rem", fontWeight: 700, color: "#9B8A8F", textTransform: "uppercase" }}>{d}</div>
+                ))}
+              </div>
+              {/* Day cells */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                {cells.map((day, i) => {
+                  if (!day) return <div key={i} style={{ minHeight: 64, background: "#FAFAFA", borderRight: "1px solid #F9F0F2", borderBottom: "1px solid #F9F0F2" }} />;
+                  const dateStr = `${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+                  const dayApts = aptsByDay[dateStr] || [];
+                  const isToday = dateStr === todayStr;
+                  const isSelected = dateStr === calSelected;
+                  const isPast = new Date(dateStr) < today;
+                  return (
+                    <div key={i} onClick={() => setCalSelected(isSelected ? null : dateStr)}
+                      style={{ minHeight: 64, padding: "6px", borderRight: "1px solid #F9F0F2", borderBottom: "1px solid #F9F0F2", cursor: dayApts.length > 0 || !isPast ? "pointer" : "default",
+                        background: isSelected ? "#FEF0F3" : isToday ? "#FFF5F7" : isPast ? "#FAFAFA" : "white" }}>
+                      <div style={{ fontSize: "0.78rem", fontWeight: isToday ? 700 : 500, color: isToday ? "#C97B8E" : isPast ? "#C0AEB3" : "#2D2A2B",
+                        width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+                        background: isToday ? "#FEF0F3" : "transparent", border: isToday ? "1.5px solid #C97B8E" : "none" }}>
+                        {day}
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 2, marginTop: 4 }}>
+                        {dayApts.slice(0,4).map((a,j) => (
+                          <div key={j} style={{ width: 7, height: 7, borderRadius: "50%", background: statusDot[a.status] || "#9B8A8F" }} />
+                        ))}
+                        {dayApts.length > 4 && <div style={{ fontSize: "0.6rem", color: "#9B8A8F" }}>+{dayApts.length-4}</div>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Legend */}
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              {[["#15803D","Confirmado"],["#B45309","Pendente"],["#1D4ED8","Concluído"],["#B91C1C","Cancelado"]].map(([color,label]) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: color }} />
+                  <span style={{ fontSize: "0.72rem", color: "#9B8A8F" }}>{label}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Selected day appointments */}
+            {calSelected && (
+              <div>
+                <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 10 }}>
+                  {new Date(calSelected + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
+                </div>
+                {selectedApts.length === 0 ? (
+                  <div style={{ background: "white", borderRadius: 16, padding: "24px", textAlign: "center", border: "1px solid #F0E0E5", color: "#9B8A8F", fontSize: "0.875rem" }}>Nenhum agendamento neste dia</div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {selectedApts.map(apt => {
+                      const st = STATUS_MAP[apt.status] || { bg: "#F3F4F6", color: "#6B7280", label: apt.status };
+                      return (
+                        <div key={apt.id} style={{ background: "white", borderRadius: 16, padding: "14px 16px", border: "1px solid #F0E0E5", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                            <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#C97B8E", fontSize: "0.9rem", border: "1px solid #EDD8DC", flexShrink: 0 }}>
+                              {apt.clientName.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>{apt.clientName}</div>
+                              <div style={{ fontSize: "0.75rem", color: "#9B8A8F" }}>{apt.service.name} · {apt.startTime}–{apt.endTime}</div>
+                            </div>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <div style={{ fontWeight: 700, color: "#C97B8E", fontSize: "0.95rem" }}>R$ {apt.price.toFixed(2).replace(".",",")}</div>
+                            <span style={{ fontSize: "0.68rem", fontWeight: 600, padding: "2px 8px", borderRadius: 100, background: st.bg, color: st.color }}>{st.label}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {view !== "calendar" && Object.keys(grouped).length === 0 ? (
         <div style={{ background: "white", borderRadius: 20, padding: "48px 20px", textAlign: "center", border: "1px solid #F0E0E5", boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
           <div style={{ fontSize: 40, marginBottom: 12 }}>🌸</div>
           <p style={{ color: "#9B8A8F", fontSize: "0.875rem" }}>Nenhum agendamento {view === "today" ? "hoje" : "nos próximos dias"}.</p>
