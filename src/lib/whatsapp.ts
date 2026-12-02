@@ -14,16 +14,15 @@ export async function sendWhatsApp(to: string, body: string) {
 
   // Z-API Omni: send message via channel
   try {
-    const res = await fetch(`${ZAPI_BASE}/${ZAPI_CHANNEL_ID}/messages`, {
+    const res = await fetch(`${ZAPI_BASE}/${ZAPI_CHANNEL_ID}/send-text`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "token": ZAPI_TOKEN,
       },
       body: JSON.stringify({
-        to: `${phone}@s.whatsapp.net`,
-        type: "text",
-        text: { body },
+        phone,
+        message: body,
       }),
     });
 
