@@ -9,8 +9,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const { status } = await req.json();
+  const body = await req.json();
+  const { status, date, startTime, endTime } = body;
 
+  // Reschedule path
+  if (date && startTime && endTime) {
+    const updated = await prisma.appointment.updateMany({
+      where: { id, userId: session.user.id },
+      data: { date: new Date(date), startTime, endTime, status: "CONFIRMED" },
+    });
+    if (updated.count === 0) return NextResponse.json({ error: "Agendamento não encontrado" }, { status: 404 });
+    return NextResponse.json({ success: true });
+  }
+
+  // Status update path
   if (!status || !VALID_STATUSES.has(status)) {
     return NextResponse.json({ error: "Status inválido" }, { status: 400 });
   }

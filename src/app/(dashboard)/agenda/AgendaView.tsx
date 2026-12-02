@@ -30,6 +30,10 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [focused, setFocused] = useState<string | null>(null);
   const [reviewBanner, setReviewBanner] = useState<{ id: string; token: string } | null>(null);
   const [cancelledNotify, setCancelledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
+  const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
+  const [rescheduleForm, setRescheduleForm] = useState({ date: "", startTime: "" });
+  const [rescheduleLoading, setRescheduleLoading] = useState(false);
+  const [rescheduledNotify, setRescheduledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const today = new Date();
@@ -60,6 +64,34 @@ export default function AgendaView({ appointments, services }: { appointments: A
     if (!res.ok) { const d = await res.json(); setError(d.error || "Erro ao criar agendamento."); setLoading(false); return; }
     setModal(false); setForm(emptyForm); setLoading(false);
     router.refresh();
+  }
+
+  async function handleReschedule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rescheduling || !rescheduleForm.date || !rescheduleForm.startTime) return;
+    setRescheduleLoading(true);
+    // Calculate endTime based on service duration (approximation: use existing gap)
+    const [sh, sm] = rescheduleForm.startTime.split(":").map(Number);
+    const [oh, om] = rescheduling.startTime.split(":").map(Number);
+    const [eh, em] = rescheduling.endTime.split(":").map(Number);
+    const durationMin = (eh * 60 + em) - (oh * 60 + om);
+    const endMin = sh * 60 + sm + durationMin;
+    const endTime = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+
+    const res = await fetch(`/api/appointments/${rescheduling.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: new Date(rescheduleForm.date + "T12:00:00").toISOString(), startTime: rescheduleForm.startTime, endTime }),
+    });
+    setRescheduleLoading(false);
+    if (res.ok) {
+      const d = new Date(rescheduleForm.date + "T12:00:00");
+      const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+      setRescheduledNotify({ clientName: rescheduling.clientName, clientPhone: rescheduling.clientPhone, serviceName: rescheduling.service.name, dateStr, startTime: rescheduleForm.startTime });
+      setRescheduling(null);
+      setRescheduleForm({ date: "", startTime: "" });
+      router.refresh();
+    }
   }
 
   const grouped = filtered.reduce((acc, apt) => {
@@ -142,6 +174,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
                           {apt.status === "PENDING" && (
                             <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "1.5px solid #15803D", background: "#F0FDF4", color: "#15803D", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>💰 Confirmar pagamento</button>
                           )}
+                          <button onClick={() => { setRescheduling(apt); setRescheduleForm({ date: "", startTime: apt.startTime }); }} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FFF7ED", color: "#C2410C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>📅 Reagendar</button>
                           <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
                           <button onClick={() => updateStatus(apt.id, "CANCELLED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
                           <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }}>💬</a>
@@ -196,6 +229,69 @@ export default function AgendaView({ appointments, services }: { appointments: A
             <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/avaliar/${reviewBanner.token}?appointmentId=${reviewBanner.id}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }} style={{ padding: "8px 14px", borderRadius: 10, border: "none", background: copied ? "#F0FDF4" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: copied ? "#15803D" : "white", fontWeight: 700, fontSize: "0.78rem", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
               {copied ? "✓ Copiado" : "Copiar"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── BANNER: Avisar cliente sobre reagendamento ── */}
+      {rescheduledNotify && (
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 80, background: "white", borderRadius: 20, padding: "16px 20px", border: "2px solid #C97B8E", boxShadow: "0 8px 32px rgba(201,123,142,0.2)", maxWidth: 460, width: "90%", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>📅 Agendamento reagendado!</div>
+              <div style={{ color: "#9B8A8F", fontSize: "0.78rem", marginTop: 3 }}>Deseja avisar {rescheduledNotify.clientName} sobre a nova data?</div>
+            </div>
+            <button onClick={() => setRescheduledNotify(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 18, lineHeight: 1, padding: 0 }}>✕</button>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a
+              href={`https://wa.me/55${rescheduledNotify.clientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${rescheduledNotify.clientName}! Seu agendamento foi remarcado para uma nova data:\n\n💅 ${rescheduledNotify.serviceName}\n📅 ${rescheduledNotify.dateStr.charAt(0).toUpperCase() + rescheduledNotify.dateStr.slice(1)}\n⏰ ${rescheduledNotify.startTime}\n\nQualquer dúvida, estou à disposição! 🌸`)}`}
+              target="_blank" rel="noopener noreferrer"
+              onClick={() => setRescheduledNotify(null)}
+              style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px", borderRadius: 12, textDecoration: "none" }}>
+              💬 Avisar pelo WhatsApp
+            </a>
+            <button onClick={() => setRescheduledNotify(null)} style={{ padding: "10px 16px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.82rem", cursor: "pointer", fontFamily: "inherit" }}>
+              Não avisar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL: Reagendar ── */}
+      {rescheduling && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60, padding: 16 }} className="modal-center">
+          <div style={{ background: "white", borderRadius: 24, padding: "26px 22px", width: "100%", maxWidth: 480, fontFamily: "'Plus Jakarta Sans', sans-serif", boxShadow: "0 24px 60px rgba(0,0,0,0.2)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div>
+                <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", fontWeight: 700, color: "#2D2A2B" }}>Reagendar</h2>
+                <p style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2 }}>{rescheduling.clientName} · {rescheduling.service.name}</p>
+              </div>
+              <button onClick={() => setRescheduling(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 20 }}>✕</button>
+            </div>
+
+            <div style={{ background: "#FBF5F7", borderRadius: 12, padding: "10px 14px", border: "1px solid #EDD8DC", fontSize: "0.8rem", color: "#7A6870", marginBottom: 18 }}>
+              📅 Data atual: {new Date(rescheduling.date).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" })} às {rescheduling.startTime}
+            </div>
+
+            <form onSubmit={handleReschedule} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={lbl}>Nova data *</label>
+                  <input type="date" value={rescheduleForm.date} onChange={e => setRescheduleForm({ ...rescheduleForm, date: e.target.value })} style={inp("rd")} {...fp("rd")} required min={new Date().toISOString().split("T")[0]} />
+                </div>
+                <div>
+                  <label style={lbl}>Novo horário *</label>
+                  <input type="time" value={rescheduleForm.startTime} onChange={e => setRescheduleForm({ ...rescheduleForm, startTime: e.target.value })} style={inp("rt")} {...fp("rt")} required />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button type="button" onClick={() => setRescheduling(null)} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+                <button type="submit" disabled={rescheduleLoading} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
+                  {rescheduleLoading ? "Salvando..." : "✓ Confirmar nova data"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
