@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
   const excludeId = searchParams.get("excludeId");
 
-  const [service, workingHour, blockedDate, existingAppointments] = await Promise.all([
+  const [service, workingHour, blockedDate, existingAppointments, userSettings] = await Promise.all([
     prisma.service.findFirst({ where: { id: serviceId, userId } }),
     prisma.workingHours.findFirst({ where: { userId, dayOfWeek, isActive: true } }),
     prisma.blockedDate.findFirst({
@@ -46,12 +46,14 @@ export async function GET(req: NextRequest) {
         ...(excludeId ? { id: { not: excludeId } } : {}),
       },
     }),
+    prisma.user.findUnique({ where: { id: userId }, select: { appointmentBuffer: true } }),
   ]);
 
   if (!service || !workingHour || blockedDate) {
     return NextResponse.json({ times: [] });
   }
 
+  const buffer = userSettings?.appointmentBuffer ?? 15;
   const startMin = timeToMinutes(workingHour.startTime);
   const endMin = timeToMinutes(workingHour.endTime);
   const lunchStart = workingHour.lunchStart ? timeToMinutes(workingHour.lunchStart) : null;
@@ -77,7 +79,7 @@ export async function GET(req: NextRequest) {
       if (t >= lunchStart && t < lunchEnd) continue;
       if (t < lunchStart && t + duration > lunchStart) continue;
     }
-    const overlaps = bookedSlots.some((s) => t < s.end + 15 && t + duration > s.start);
+    const overlaps = bookedSlots.some((s) => t < s.end + buffer && t + duration > s.start);
     if (!overlaps) {
       availableTimes.push(minutesToTime(t));
     }

@@ -10,6 +10,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
     select: {
       id: true, name: true, studioName: true, bio: true,
       address: true, phone: true, avatarUrl: true, pixKey: true,
+      cancellationPolicy: true,
       subscriptionStatus: true, trialEndsAt: true, nextBillingDate: true,
     },
   });
@@ -90,7 +91,7 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
           </div>
         ) : (
           <>
-            <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} pixKey={user.pixKey} />
+            <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} pixKey={user.pixKey} cancellationPolicy={user.cancellationPolicy} />
             <ReviewsSection reviews={reviews.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }))} avgRating={avgRating} />
           </>
         )}

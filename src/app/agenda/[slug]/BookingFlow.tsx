@@ -36,8 +36,8 @@ function PixCopyButton({ pixKey }: { pixKey: string }) {
   );
 }
 
-export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName, blockedDates = [], pixKey }: {
-  userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string; blockedDates?: string[]; pixKey?: string | null;
+export default function BookingFlow({ userId, services, workingHours, nailDesignerPhone, nailDesignerName, blockedDates = [], pixKey, cancellationPolicy }: {
+  userId: string; services: Service[]; workingHours: WorkingHour[]; nailDesignerPhone: string; nailDesignerName: string; blockedDates?: string[]; pixKey?: string | null; cancellationPolicy?: string | null;
 }) {
   // Usa a chave PIX cadastrada ou o telefone como fallback
   const effectivePixKey = pixKey || (nailDesignerPhone ? nailDesignerPhone.replace(/\D/g, "") : null);
@@ -57,6 +57,9 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
 
   const [nextAvailableDate, setNextAvailableDate] = useState<string | null>(null);
   const [loadingNext, setLoadingNext] = useState(false);
+  const [waitlistForm, setWaitlistForm] = useState({ name: "", phone: "" });
+  const [waitlistDone, setWaitlistDone] = useState(false);
+  const [waitlistLoading, setWaitlistLoading] = useState(false);
 
   const workingDays = workingHours.map((wh) => wh.dayOfWeek);
 
@@ -366,11 +369,31 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                 <p>Carregando horários...</p>
               </div>
             ) : availableTimes.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "32px 0" }}>
+              <div style={{ textAlign: "center", padding: "24px 0" }}>
                 <div style={{ fontSize: 40, marginBottom: 12 }}>😔</div>
                 <p style={{ color: "#9B8A8F", fontWeight: 600, marginBottom: 4 }}>Nenhum horário disponível</p>
-                <p style={{ color: "#C0AEB3", fontSize: "0.85rem" }}>Escolha outro dia</p>
-                <button onClick={() => setStep(1)} style={{ marginTop: 16, background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit" }}>← Voltar ao calendário</button>
+                <p style={{ color: "#C0AEB3", fontSize: "0.85rem", marginBottom: 16 }}>Escolha outro dia</p>
+                <button onClick={() => setStep(1)} style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit" }}>← Voltar ao calendário</button>
+                <div style={{ marginTop: 24, background: "white", borderRadius: 20, padding: "20px", border: "1px solid #EDD8DC", textAlign: "left" }}>
+                  <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem", marginBottom: 6 }}>⏳ Entrar na lista de espera</div>
+                  <p style={{ fontSize: "0.78rem", color: "#9B8A8F", marginBottom: 14 }}>Avisaremos quando um horário for liberado.</p>
+                  {waitlistDone ? (
+                    <div style={{ background: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: 12, padding: "12px 16px", color: "#15803D", fontSize: "0.85rem", fontWeight: 600, textAlign: "center" }}>✅ Você entrou na lista de espera!</div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      <input value={waitlistForm.name} onChange={e => setWaitlistForm(f => ({ ...f, name: e.target.value }))} placeholder="Seu nome *" style={{ background: "#FBF5F7", border: "1.5px solid #EDD8DC", borderRadius: 10, padding: "10px 13px", fontSize: "0.85rem", fontFamily: "inherit", color: "#2D2A2B", outline: "none" }} />
+                      <input value={waitlistForm.phone} onChange={e => setWaitlistForm(f => ({ ...f, phone: e.target.value }))} placeholder="WhatsApp *" style={{ background: "#FBF5F7", border: "1.5px solid #EDD8DC", borderRadius: 10, padding: "10px 13px", fontSize: "0.85rem", fontFamily: "inherit", color: "#2D2A2B", outline: "none" }} />
+                      <button disabled={!waitlistForm.name || !waitlistForm.phone || waitlistLoading} onClick={async () => {
+                        if (!waitlistForm.name || !waitlistForm.phone) return;
+                        setWaitlistLoading(true);
+                        await fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, serviceId: selectedService?.id, clientName: waitlistForm.name, clientPhone: waitlistForm.phone }) });
+                        setWaitlistDone(true); setWaitlistLoading(false);
+                      }} style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", padding: "11px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit", opacity: !waitlistForm.name || !waitlistForm.phone ? 0.5 : 1 }}>
+                        {waitlistLoading ? "Enviando..." : "⏳ Entrar na lista de espera"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               <>
@@ -461,6 +484,15 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
               ))}
             </div>
           </div>
+          {cancellationPolicy && (
+            <div style={{ background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 14, padding: "12px 16px", marginBottom: 16, display: "flex", gap: 10 }}>
+              <span style={{ fontSize: 18, flexShrink: 0 }}>⚠️</span>
+              <div>
+                <div style={{ fontWeight: 700, color: "#B45309", fontSize: "0.8rem", marginBottom: 3 }}>Política de cancelamento</div>
+                <div style={{ fontSize: "0.78rem", color: "#92400E", lineHeight: 1.5 }}>{cancellationPolicy}</div>
+              </div>
+            </div>
+          )}
           <button onClick={effectivePixKey ? () => setStep(5) : () => handleBook()} disabled={submitting}
             style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
             {effectivePixKey ? "Pagar adiantamento 💳" : (submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento")}

@@ -13,7 +13,7 @@ export default async function ConfiguracoesPage() {
   const [user, workingHours, blockedDates] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { name: true, studioName: true, phone: true, bio: true, address: true, slug: true, avatarUrl: true, pixKey: true },
+      select: { name: true, studioName: true, phone: true, bio: true, address: true, slug: true, avatarUrl: true, pixKey: true, appointmentBuffer: true, cancellationPolicy: true },
     }),
     prisma.workingHours.findMany({ where: { userId }, orderBy: { dayOfWeek: "asc" } }),
     prisma.blockedDate.findMany({ where: { userId }, orderBy: { date: "asc" } }),

@@ -17,6 +17,8 @@ export async function PATCH(req: NextRequest) {
       address: data.address,
       avatarUrl: data.avatarUrl || null,
       pixKey: data.pixKey ?? undefined,
+      appointmentBuffer: data.appointmentBuffer !== undefined ? Number(data.appointmentBuffer) : undefined,
+      cancellationPolicy: data.cancellationPolicy ?? undefined,
     },
     select: {
       id: true,

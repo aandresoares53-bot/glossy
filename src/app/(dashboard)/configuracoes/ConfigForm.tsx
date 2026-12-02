@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app";
 
 export default function ConfigForm({ initialData }: {
-  initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null; avatarUrl: string | null; pixKey?: string | null };
+  initialData: { name: string | null; studioName: string | null; phone: string | null; bio: string | null; address: string | null; slug: string | null; avatarUrl: string | null; pixKey?: string | null; appointmentBuffer?: number | null; cancellationPolicy?: string | null };
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -17,6 +17,8 @@ export default function ConfigForm({ initialData }: {
     address: initialData.address || "",
     avatarUrl: initialData.avatarUrl || "",
     pixKey: initialData.pixKey || "",
+    appointmentBuffer: initialData.appointmentBuffer ?? 15,
+    cancellationPolicy: initialData.cancellationPolicy || "",
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -84,6 +86,20 @@ export default function ConfigForm({ initialData }: {
           <label style={lbl}>Chave PIX (para receber pagamentos)</label>
           <input value={form.pixKey} onChange={(e) => setForm({ ...form, pixKey: e.target.value })} style={inp("pix")} {...fp("pix")} placeholder="Telefone, CPF, e-mail ou chave aleatória" />
           <p style={{ fontSize: "0.72rem", color: "#9B8A8F", marginTop: 5 }}>A chave PIX aparece para a cliente no passo de pagamento do agendamento.</p>
+        </div>
+
+        <div>
+          <label style={lbl}>Intervalo entre agendamentos</label>
+          <select value={form.appointmentBuffer} onChange={(e) => setForm({ ...form, appointmentBuffer: Number(e.target.value) })} style={{ ...inp("buf"), cursor: "pointer" }} {...fp("buf")}>
+            {[0, 10, 15, 20, 30, 45, 60].map(v => <option key={v} value={v}>{v === 0 ? "Sem intervalo" : `${v} minutos`}</option>)}
+          </select>
+          <p style={{ fontSize: "0.72rem", color: "#9B8A8F", marginTop: 5 }}>Tempo de descanso entre um atendimento e o próximo.</p>
+        </div>
+
+        <div>
+          <label style={lbl}>Política de cancelamento</label>
+          <textarea value={form.cancellationPolicy} onChange={(e) => setForm({ ...form, cancellationPolicy: e.target.value })} style={{ ...inp("cancel"), resize: "none", height: 80 }} {...fp("cancel")} placeholder="Ex: Cancelamentos com menos de 24h de antecedência não serão reembolsados." />
+          <p style={{ fontSize: "0.72rem", color: "#9B8A8F", marginTop: 5 }}>Exibida para a cliente durante o agendamento.</p>
         </div>
 
         <div>

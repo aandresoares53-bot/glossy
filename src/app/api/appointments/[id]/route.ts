@@ -54,6 +54,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (status === "COMPLETED") {
     const { generateReviewToken } = await import("@/lib/review-token");
     reviewToken = generateReviewToken(id);
+
+    const appt = await prisma.appointment.findUnique({ where: { id }, select: { serviceId: true } });
+    if (appt?.serviceId) {
+      const links = await prisma.serviceMaterial.findMany({ where: { serviceId: appt.serviceId } });
+      for (const link of links) {
+        await prisma.material.update({
+          where: { id: link.materialId },
+          data: { quantity: { decrement: link.quantity } },
+        });
+      }
+    }
   }
 
   return NextResponse.json({ success: true, reviewToken });

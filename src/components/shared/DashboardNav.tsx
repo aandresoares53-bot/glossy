@@ -11,6 +11,7 @@ const navItems = [
   { href: "/clientes", label: "Clientes", emoji: "👥" },
   { href: "/estoque", label: "Estoque", emoji: "📦" },
   { href: "/relatorios", label: "Relatórios", emoji: "📊" },
+  { href: "/lista-espera", label: "Espera", emoji: "⏳" },
   { href: "/configuracoes", label: "Config.", emoji: "⚙️" },
 ];
 
