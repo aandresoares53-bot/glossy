@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import BookingFlow from "./BookingFlow";
+import ReviewsSection from "./ReviewsSection";
 
 export default async function PublicBookingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -28,10 +29,18 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
     orderBy: { name: "asc" },
   });
 
-  const [workingHours, blockedDates] = await Promise.all([
+  const [workingHours, blockedDates, reviews] = await Promise.all([
     prisma.workingHours.findMany({ where: { userId: user.id, isActive: true } }),
     prisma.blockedDate.findMany({ where: { userId: user.id }, select: { date: true } }),
+    prisma.review.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, clientName: true, rating: true, comment: true, createdAt: true },
+    }),
   ]);
+
+  const avgRating = reviews.length > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
   const displayName = user.studioName || user.name;
   const initial = displayName.charAt(0).toUpperCase();
@@ -80,7 +89,10 @@ export default async function PublicBookingPage({ params }: { params: Promise<{ 
             <p style={{ color: "#9B8A8F", fontSize: "0.9rem" }}>Agenda temporariamente indisponível.</p>
           </div>
         ) : (
-          <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} pixKey={user.pixKey} />
+          <>
+            <BookingFlow userId={user.id} services={services} workingHours={workingHours} nailDesignerPhone={user.phone || ""} nailDesignerName={displayName} blockedDates={blockedDates.map(d => { const dt = d.date; return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`; })} pixKey={user.pixKey} />
+            <ReviewsSection reviews={reviews.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }))} avgRating={avgRating} />
+          </>
         )}
       </div>
     </div>

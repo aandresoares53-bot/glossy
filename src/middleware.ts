@@ -16,6 +16,9 @@ export default auth((req) => {
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/appointments") || // agendamento público usa /api/appointments e /api/appointments/available-times
     pathname.startsWith("/api/services") ||
+    pathname.startsWith("/api/reviews") ||
+    pathname.startsWith("/avaliar/") ||
+    pathname.startsWith("/cancelar/") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon");
 

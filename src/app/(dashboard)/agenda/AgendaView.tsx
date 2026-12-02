@@ -28,6 +28,8 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [focused, setFocused] = useState<string | null>(null);
+  const [reviewBanner, setReviewBanner] = useState<{ id: string; token: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -37,7 +39,11 @@ export default function AgendaView({ appointments, services }: { appointments: A
     : appointments.filter((a) => new Date(a.date) >= today);
 
   async function updateStatus(id: string, status: string) {
-    await fetch(`/api/appointments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+    const res = await fetch(`/api/appointments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+    if (status === "COMPLETED" && res.ok) {
+      const data = await res.json();
+      if (data.reviewToken) setReviewBanner({ id, token: data.reviewToken });
+    }
     router.refresh();
   }
 
@@ -141,6 +147,25 @@ export default function AgendaView({ appointments, services }: { appointments: A
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── BANNER: Link de avaliação ── */}
+      {reviewBanner && (
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 80, background: "white", borderRadius: 20, padding: "16px 20px", border: "2px solid #C97B8E", boxShadow: "0 8px 32px rgba(201,123,142,0.25)", maxWidth: 460, width: "90%", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>⭐ Peça uma avaliação!</div>
+              <div style={{ color: "#9B8A8F", fontSize: "0.78rem", marginTop: 3 }}>Envie o link para sua cliente avaliar o atendimento.</div>
+            </div>
+            <button onClick={() => setReviewBanner(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 18, lineHeight: 1, padding: 0 }}>✕</button>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input readOnly value={`${typeof window !== "undefined" ? window.location.origin : ""}/avaliar/${reviewBanner.token}?appointmentId=${reviewBanner.id}`} style={{ flex: 1, background: "#FBF5F7", borderRadius: 10, border: "1.5px solid #EDD8DC", padding: "8px 12px", fontSize: "0.75rem", color: "#2D2A2B", fontFamily: "inherit" }} />
+            <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/avaliar/${reviewBanner.token}?appointmentId=${reviewBanner.id}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }} style={{ padding: "8px 14px", borderRadius: 10, border: "none", background: copied ? "#F0FDF4" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: copied ? "#15803D" : "white", fontWeight: 700, fontSize: "0.78rem", cursor: "pointer", fontFamily: "inherit", whiteSpace: "nowrap" }}>
+              {copied ? "✓ Copiado" : "Copiar"}
+            </button>
+          </div>
         </div>
       )}
 

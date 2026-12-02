@@ -24,5 +24,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Agendamento não encontrado" }, { status: 404 });
   }
 
-  return NextResponse.json({ success: true });
+  let reviewToken: string | null = null;
+  if (status === "COMPLETED") {
+    const { generateReviewToken } = await import("@/lib/review-token");
+    reviewToken = generateReviewToken(id);
+  }
+
+  return NextResponse.json({ success: true, reviewToken });
 }
