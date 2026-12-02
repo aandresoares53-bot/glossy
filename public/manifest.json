@@ -2,7 +2,7 @@
   "name": "Glossy – Agendamento para Nail Designers",
   "short_name": "Glossy",
   "description": "Sistema completo de agendamento para nail designers",
-  "start_url": "/dashboard",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#FDF8F6",
   "theme_color": "#C97B8E",

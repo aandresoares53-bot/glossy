@@ -1,5 +1,5 @@
-const CACHE = 'glossy-v1';
-const STATIC = ['/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'glossy-v2';
+const STATIC = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)));
