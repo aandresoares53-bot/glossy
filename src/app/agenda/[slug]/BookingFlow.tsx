@@ -53,6 +53,9 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
   const [cancelToken, setCancelToken] = useState<string | null>(null);
   const [bookedId, setBookedId] = useState<string | null>(null);
 
+  const [nextAvailableDate, setNextAvailableDate] = useState<string | null>(null);
+  const [loadingNext, setLoadingNext] = useState(false);
+
   const workingDays = workingHours.map((wh) => wh.dayOfWeek);
 
   useEffect(() => {
@@ -63,6 +66,15 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
       .then((r) => r.json())
       .then((data) => { setAvailableTimes(data.times || []); setLoadingTimes(false); });
   }, [selectedService, selectedDate, userId]);
+
+  useEffect(() => {
+    if (!selectedService) return;
+    setNextAvailableDate(null);
+    setLoadingNext(true);
+    fetch(`/api/appointments/next-available?userId=${userId}&serviceId=${selectedService.id}`)
+      .then((r) => r.json())
+      .then((data) => { setNextAvailableDate(data.date || null); setLoadingNext(false); });
+  }, [selectedService, userId]);
 
   function getDaysInMonth(year: number, month: number) {
     const days: Date[] = [];
@@ -214,6 +226,45 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
               <p style={{ fontSize: "0.8rem", color: "#9B8A8F", marginTop: 3 }}>{selectedService?.name}</p>
             </div>
           </div>
+          {/* Próxima data disponível */}
+          {(loadingNext || nextAvailableDate) && (
+            <div style={{ marginBottom: 16 }}>
+              {loadingNext ? (
+                <div style={{ background: "#FBF5F7", borderRadius: 14, padding: "12px 16px", border: "1px solid #EDD8DC", display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: "1rem" }}>🔍</span>
+                  <span style={{ fontSize: "0.82rem", color: "#9B8A8F" }}>Buscando próxima data disponível...</span>
+                </div>
+              ) : nextAvailableDate ? (() => {
+                const [y, mo, d] = nextAvailableDate.split("-").map(Number);
+                const nextDate = new Date(y, mo - 1, d);
+                const isToday = nextDate.toDateString() === today.toDateString();
+                const isTomorrow = (() => { const t2 = new Date(today); t2.setDate(t2.getDate() + 1); return nextDate.toDateString() === t2.toDateString(); })();
+                const label = isToday ? "Hoje" : isTomorrow ? "Amanhã" : nextDate.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+                return (
+                  <button
+                    onClick={() => {
+                      setSelectedDate(nextDate);
+                      setSelectedTime(null);
+                      setCalYear(nextDate.getFullYear());
+                      setCalMonth(nextDate.getMonth());
+                      setStep(2);
+                    }}
+                    style={{ width: "100%", background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", borderRadius: 14, padding: "14px 16px", border: "2px solid #C97B8E", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <span style={{ fontSize: "1.3rem" }}>⚡</span>
+                      <div>
+                        <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#C97B8E", textTransform: "uppercase", letterSpacing: "0.5px" }}>Próxima disponível</div>
+                        <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#2D2A2B", textTransform: "capitalize" }}>{label}</div>
+                      </div>
+                    </div>
+                    <div style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontSize: "0.78rem", fontWeight: 700, padding: "6px 14px", borderRadius: 100 }}>
+                      Ir →
+                    </div>
+                  </button>
+                );
+              })() : null}
+            </div>
+          )}
           <div style={{ background: "white", borderRadius: 24, padding: "24px 20px", border: "1px solid #F0E0E5", boxShadow: "0 4px 20px rgba(0,0,0,0.06)" }}>
             {/* Month navigation */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
