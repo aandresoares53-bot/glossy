@@ -30,6 +30,8 @@ export async function GET(req: NextRequest) {
   const dayStart = dateUTC;
   const dayEnd = new Date(Date.UTC(year, month - 1, day + 1));
 
+  const excludeId = searchParams.get("excludeId");
+
   const [service, workingHour, blockedDate, existingAppointments] = await Promise.all([
     prisma.service.findFirst({ where: { id: serviceId, userId } }),
     prisma.workingHours.findFirst({ where: { userId, dayOfWeek, isActive: true } }),
@@ -41,6 +43,7 @@ export async function GET(req: NextRequest) {
         userId,
         date: { gte: dayStart, lt: dayEnd },
         status: { notIn: ["CANCELLED"] },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
       },
     }),
   ]);

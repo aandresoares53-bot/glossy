@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatCurrency } from "@/lib/utils";
 
 type Appointment = {
-  id: string; clientName: string; clientPhone: string;
+  id: string; userId: string; serviceId: string; clientName: string; clientPhone: string;
   startTime: string; endTime: string; date: string | Date;
   status: string; price: number; service: { name: string };
 };
@@ -33,6 +33,9 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
   const [rescheduleForm, setRescheduleForm] = useState({ date: "", startTime: "" });
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState("");
+  const [rescheduleSlots, setRescheduleSlots] = useState<string[]>([]);
+  const [rescheduleLoadingSlots, setRescheduleLoadingSlots] = useState(false);
   const [rescheduledNotify, setRescheduledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -66,9 +69,20 @@ export default function AgendaView({ appointments, services }: { appointments: A
     router.refresh();
   }
 
+  async function fetchRescheduleSlots(apt: Appointment, date: string) {
+    if (!date) { setRescheduleSlots([]); return; }
+    setRescheduleLoadingSlots(true);
+    // derive serviceId from appointment — need it in the type; fall back to available-times with appointmentId exclusion via query
+    const res = await fetch(`/api/appointments/available-times?userId=${apt.userId ?? ""}&serviceId=${(apt as unknown as { serviceId: string }).serviceId ?? ""}&date=${date}&excludeId=${apt.id}`);
+    const data = await res.json();
+    setRescheduleSlots(data.times || []);
+    setRescheduleLoadingSlots(false);
+  }
+
   async function handleReschedule(e: React.FormEvent) {
     e.preventDefault();
     if (!rescheduling || !rescheduleForm.date || !rescheduleForm.startTime) return;
+    setRescheduleError("");
     setRescheduleLoading(true);
     // Calculate endTime based on service duration (approximation: use existing gap)
     const [sh, sm] = rescheduleForm.startTime.split(":").map(Number);
@@ -90,7 +104,11 @@ export default function AgendaView({ appointments, services }: { appointments: A
       setRescheduledNotify({ clientName: rescheduling.clientName, clientPhone: rescheduling.clientPhone, serviceName: rescheduling.service.name, dateStr, startTime: rescheduleForm.startTime });
       setRescheduling(null);
       setRescheduleForm({ date: "", startTime: "" });
+      setRescheduleSlots([]);
       router.refresh();
+    } else {
+      const data = await res.json();
+      setRescheduleError(data.error || "Erro ao reagendar.");
     }
   }
 
@@ -261,13 +279,13 @@ export default function AgendaView({ appointments, services }: { appointments: A
       {/* ── MODAL: Reagendar ── */}
       {rescheduling && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 60, padding: 16 }} className="modal-center">
-          <div style={{ background: "white", borderRadius: 24, padding: "26px 22px", width: "100%", maxWidth: 480, fontFamily: "'Plus Jakarta Sans', sans-serif", boxShadow: "0 24px 60px rgba(0,0,0,0.2)" }}>
+          <div style={{ background: "white", borderRadius: 24, padding: "26px 22px", width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", fontFamily: "'Plus Jakarta Sans', sans-serif", boxShadow: "0 24px 60px rgba(0,0,0,0.2)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <div>
                 <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "1.2rem", fontWeight: 700, color: "#2D2A2B" }}>Reagendar</h2>
                 <p style={{ fontSize: "0.78rem", color: "#9B8A8F", marginTop: 2 }}>{rescheduling.clientName} · {rescheduling.service.name}</p>
               </div>
-              <button onClick={() => setRescheduling(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 20 }}>✕</button>
+              <button onClick={() => { setRescheduling(null); setRescheduleSlots([]); setRescheduleError(""); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 20 }}>✕</button>
             </div>
 
             <div style={{ background: "#FBF5F7", borderRadius: 12, padding: "10px 14px", border: "1px solid #EDD8DC", fontSize: "0.8rem", color: "#7A6870", marginBottom: 18 }}>
@@ -275,19 +293,50 @@ export default function AgendaView({ appointments, services }: { appointments: A
             </div>
 
             <form onSubmit={handleReschedule} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={lbl}>Nova data *</label>
-                  <input type="date" value={rescheduleForm.date} onChange={e => setRescheduleForm({ ...rescheduleForm, date: e.target.value })} style={inp("rd")} {...fp("rd")} required min={new Date().toISOString().split("T")[0]} />
-                </div>
-                <div>
-                  <label style={lbl}>Novo horário *</label>
-                  <input type="time" value={rescheduleForm.startTime} onChange={e => setRescheduleForm({ ...rescheduleForm, startTime: e.target.value })} style={inp("rt")} {...fp("rt")} required />
-                </div>
+              <div>
+                <label style={lbl}>Nova data *</label>
+                <input type="date" value={rescheduleForm.date}
+                  onChange={e => {
+                    const d = e.target.value;
+                    setRescheduleForm({ date: d, startTime: "" });
+                    setRescheduleError("");
+                    fetchRescheduleSlots(rescheduling, d);
+                  }}
+                  style={inp("rd")} {...fp("rd")} required min={new Date().toISOString().split("T")[0]} />
               </div>
+
+              {rescheduleForm.date && (
+                <div>
+                  <label style={lbl}>Horário disponível *</label>
+                  {rescheduleLoadingSlots ? (
+                    <p style={{ fontSize: "0.82rem", color: "#9B8A8F" }}>⏳ Verificando horários...</p>
+                  ) : rescheduleSlots.length === 0 ? (
+                    <p style={{ fontSize: "0.82rem", color: "#B45309", background: "#FFFBEB", padding: "10px 12px", borderRadius: 10, border: "1px solid #FDE68A" }}>
+                      ⚠️ Nenhum horário disponível nesta data.
+                    </p>
+                  ) : (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+                      {rescheduleSlots.map(t => (
+                        <button key={t} type="button"
+                          onClick={() => setRescheduleForm(f => ({ ...f, startTime: t }))}
+                          style={{ padding: "9px 4px", borderRadius: 10, fontWeight: 700, fontSize: "0.85rem", cursor: "pointer", fontFamily: "inherit", border: "none", background: rescheduleForm.startTime === t ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "#FBF5F7", color: rescheduleForm.startTime === t ? "white" : "#2D2A2B", boxShadow: rescheduleForm.startTime === t ? "0 4px 10px rgba(201,123,142,0.35)" : "none" }}>
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {rescheduleError && (
+                <div style={{ background: "#FFF0F0", border: "1px solid #FFD5D5", color: "#C0392B", borderRadius: 10, padding: "10px 14px", fontSize: "0.82rem" }}>
+                  ⚠️ {rescheduleError}
+                </div>
+              )}
+
               <div style={{ display: "flex", gap: 10 }}>
-                <button type="button" onClick={() => setRescheduling(null)} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
-                <button type="submit" disabled={rescheduleLoading} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "none", background: "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit", boxShadow: "0 4px 14px rgba(201,123,142,0.3)" }}>
+                <button type="button" onClick={() => { setRescheduling(null); setRescheduleSlots([]); setRescheduleError(""); }} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.875rem", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
+                <button type="submit" disabled={rescheduleLoading || !rescheduleForm.startTime} style={{ flex: 1, padding: "11px", borderRadius: 12, border: "none", background: rescheduleForm.startTime ? "linear-gradient(135deg, #C97B8E, #A85E72)" : "#EDD8DC", color: "white", fontWeight: 700, fontSize: "0.875rem", cursor: rescheduleForm.startTime ? "pointer" : "not-allowed", fontFamily: "inherit", boxShadow: rescheduleForm.startTime ? "0 4px 14px rgba(201,123,142,0.3)" : "none" }}>
                   {rescheduleLoading ? "Salvando..." : "✓ Confirmar nova data"}
                 </button>
               </div>

@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 
 const VALID_STATUSES = new Set(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]);
 
+function timeToMin(t: string) { const [h, m] = t.split(":").map(Number); return h * 60 + m; }
+
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -14,11 +16,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   // Reschedule path
   if (date && startTime && endTime) {
-    const updated = await prisma.appointment.updateMany({
-      where: { id, userId: session.user.id },
-      data: { date: new Date(date), startTime, endTime, status: "CONFIRMED" },
+    const existing = await prisma.appointment.findFirst({ where: { id, userId: session.user.id } });
+    if (!existing) return NextResponse.json({ error: "Agendamento não encontrado" }, { status: 404 });
+
+    const newDate = new Date(date);
+    const dayStart = new Date(Date.UTC(newDate.getUTCFullYear(), newDate.getUTCMonth(), newDate.getUTCDate()));
+    const dayEnd   = new Date(Date.UTC(newDate.getUTCFullYear(), newDate.getUTCMonth(), newDate.getUTCDate() + 1));
+
+    const conflicts = await prisma.appointment.findMany({
+      where: { userId: session.user.id, id: { not: id }, date: { gte: dayStart, lt: dayEnd }, status: { notIn: ["CANCELLED"] } },
     });
-    if (updated.count === 0) return NextResponse.json({ error: "Agendamento não encontrado" }, { status: 404 });
+
+    const newStart = timeToMin(startTime);
+    const newEnd   = timeToMin(endTime);
+    const hasConflict = conflicts.some((c) => newStart < timeToMin(c.endTime) + 15 && newEnd > timeToMin(c.startTime));
+    if (hasConflict) return NextResponse.json({ error: "Horário conflita com outro agendamento (incluindo intervalo de 15 min)" }, { status: 409 });
+
+    await prisma.appointment.update({ where: { id }, data: { date: newDate, startTime, endTime, status: "CONFIRMED" } });
     return NextResponse.json({ success: true });
   }
 
