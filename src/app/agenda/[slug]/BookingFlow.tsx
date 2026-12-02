@@ -460,7 +460,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
               ))}
             </div>
           </div>
-          <button onClick={effectivePixKey ? () => setStep(5) : handleBook} disabled={submitting}
+          <button onClick={effectivePixKey ? () => setStep(5) : () => handleBook()} disabled={submitting}
             style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
             {effectivePixKey ? "Pagar adiantamento 💳" : (submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento")}
           </button>
@@ -526,7 +526,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
               <p style={{ color: "#9B8A8F", fontSize: "0.9rem", textAlign: "center", marginBottom: 20 }}>
                 O pagamento será combinado diretamente com a profissional.
               </p>
-              <button onClick={handleBook} disabled={submitting}
+              <button onClick={() => handleBook()} disabled={submitting}
                 style={{ width: "100%", padding: "16px", borderRadius: 16, border: "none", background: submitting ? "#EDD8DC" : "linear-gradient(135deg, #C97B8E, #A85E72)", color: "white", fontWeight: 700, fontSize: "1.05rem", cursor: submitting ? "not-allowed" : "pointer", fontFamily: "inherit", boxShadow: submitting ? "none" : "0 4px 20px rgba(201,123,142,0.4)", transition: "all 0.2s" }}>
                 {submitting ? "⏳ Agendando..." : "✓ Confirmar agendamento"}
               </button>
