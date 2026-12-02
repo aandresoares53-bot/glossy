@@ -10,16 +10,20 @@ function formatPhone(phone: string) {
 export async function sendWhatsApp(to: string, body: string) {
   if (!ZAPI_CHANNEL_ID || !ZAPI_TOKEN || !to) return;
 
+  const phone = formatPhone(to);
+
+  // Z-API Omni: send message via channel
   try {
-    const res = await fetch(`${ZAPI_BASE}/${ZAPI_CHANNEL_ID}/messages/send-text`, {
+    const res = await fetch(`${ZAPI_BASE}/${ZAPI_CHANNEL_ID}/messages`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "token": ZAPI_TOKEN,
       },
       body: JSON.stringify({
-        phoneNumber: formatPhone(to),
-        message: body,
+        to: `${phone}@s.whatsapp.net`,
+        type: "text",
+        text: { body },
       }),
     });
 
