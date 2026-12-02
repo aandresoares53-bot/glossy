@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sendPaymentConfirmation, sendCancellationNotice } from "@/lib/whatsapp";
 
 const VALID_STATUSES = new Set(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]);
 
@@ -51,12 +52,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   let reviewToken: string | null = null;
-  if (status === "COMPLETED") {
+
+  const appt = await prisma.appointment.findUnique({
+    where: { id },
+    include: { service: true, user: { select: { name: true, studioName: true } } },
+  });
+
+  if (status === "COMPLETED" && appt) {
     const { generateReviewToken } = await import("@/lib/review-token");
     reviewToken = generateReviewToken(id);
 
-    const appt = await prisma.appointment.findUnique({ where: { id }, select: { serviceId: true } });
-    if (appt?.serviceId) {
+    if (appt.serviceId) {
       const links = await prisma.serviceMaterial.findMany({ where: { serviceId: appt.serviceId } });
       for (const link of links) {
         await prisma.material.update({
@@ -65,6 +71,32 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         });
       }
     }
+
+    // WhatsApp: payment confirmed
+    if (appt.clientPhone) {
+      const dateStr = appt.date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+      sendPaymentConfirmation({
+        clientName: appt.clientName,
+        clientPhone: appt.clientPhone,
+        serviceName: appt.service?.name ?? "Serviço",
+        date: dateStr,
+        startTime: appt.startTime,
+        price: Number(appt.price),
+        studioName: appt.user?.studioName || appt.user?.name || "",
+      }).catch(console.error);
+    }
+  }
+
+  if (status === "CANCELLED" && appt?.clientPhone) {
+    const dateStr = appt.date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    sendCancellationNotice({
+      clientName: appt.clientName,
+      clientPhone: appt.clientPhone,
+      serviceName: appt.service?.name ?? "Serviço",
+      date: dateStr,
+      startTime: appt.startTime,
+      studioName: appt.user?.studioName || appt.user?.name || "",
+    }).catch(console.error);
   }
 
   return NextResponse.json({ success: true, reviewToken });

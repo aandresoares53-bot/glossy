@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { addMinutes, format } from "date-fns";
 import { sendNewAppointmentNotification } from "@/lib/email";
 import { generateCancelToken } from "@/lib/cancel-token";
+import { sendAppointmentConfirmation } from "@/lib/whatsapp";
 
 export async function POST(req: NextRequest) {
   try {
@@ -48,21 +49,31 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Send email notification to professional (non-blocking)
-    prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } })
-      .then((professional) => {
+    // Send notifications (non-blocking)
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true, studioName: true } })
+      .then(async (professional) => {
         if (!professional) return;
         const dateStr = new Date(date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-        return sendNewAppointmentNotification({
-          professionalEmail: professional.email,
-          professionalName: professional.name,
-          clientName,
-          clientPhone,
-          serviceName: service.name,
-          date: dateStr,
-          startTime,
-          notes: clientNotes,
-        });
+        await Promise.allSettled([
+          sendNewAppointmentNotification({
+            professionalEmail: professional.email,
+            professionalName: professional.name,
+            clientName,
+            clientPhone,
+            serviceName: service.name,
+            date: dateStr,
+            startTime,
+            notes: clientNotes,
+          }),
+          sendAppointmentConfirmation({
+            clientName,
+            clientPhone,
+            serviceName: service.name,
+            date: dateStr,
+            startTime,
+            studioName: professional.studioName || professional.name,
+          }),
+        ]);
       })
       .catch(console.error);
 
