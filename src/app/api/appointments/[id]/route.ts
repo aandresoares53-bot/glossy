@@ -58,3 +58,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   return NextResponse.json({ success: true, reviewToken });
 }
+
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await auth();
+  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await params;
+  const deleted = await prisma.appointment.deleteMany({ where: { id, userId: session.user.id } });
+  if (deleted.count === 0) return NextResponse.json({ error: "Agendamento não encontrado" }, { status: 404 });
+  return NextResponse.json({ success: true });
+}

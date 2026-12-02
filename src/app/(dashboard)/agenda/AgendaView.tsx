@@ -38,13 +38,20 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [rescheduleLoadingSlots, setRescheduleLoadingSlots] = useState(false);
   const [rescheduledNotify, setRescheduledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [localAppointments, setLocalAppointments] = useState(appointments);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const filtered = view === "today"
-    ? appointments.filter((a) => { const d = new Date(a.date); d.setHours(0,0,0,0); return d.getTime() === today.getTime(); })
-    : appointments.filter((a) => new Date(a.date) >= today);
+    ? localAppointments.filter((a) => { const d = new Date(a.date); d.setHours(0,0,0,0); return d.getTime() === today.getTime(); })
+    : localAppointments.filter((a) => new Date(a.date) >= today);
+
+  async function handleDeleteAppointment(apt: Appointment) {
+    if (!confirm(`Excluir o agendamento de "${apt.clientName}"? Esta ação não pode ser desfeita.`)) return;
+    await fetch(`/api/appointments/${apt.id}`, { method: "DELETE" });
+    setLocalAppointments(prev => prev.filter(a => a.id !== apt.id));
+  }
 
   async function updateStatus(id: string, status: string, apt?: Appointment) {
     const res = await fetch(`/api/appointments/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
@@ -187,8 +194,8 @@ export default function AgendaView({ appointments, services }: { appointments: A
                           <span style={{ display: "inline-block", marginTop: 4, fontSize: "0.68rem", fontWeight: 600, padding: "2px 10px", borderRadius: 100, background: st.bg, color: st.color }}>{st.label}</span>
                         </div>
                       </div>
-                      {apt.status !== "COMPLETED" && apt.status !== "CANCELLED" && (
-                        <div style={{ display: "flex", gap: 8 }}>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        {apt.status !== "COMPLETED" && apt.status !== "CANCELLED" && (<>
                           {apt.status === "PENDING" && (
                             <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #15803D, #166534)", color: "white", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 8px rgba(21,128,61,0.3)" }}>✅ Confirmar pagamento</button>
                           )}
@@ -196,8 +203,11 @@ export default function AgendaView({ appointments, services }: { appointments: A
                           <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
                           <button onClick={() => updateStatus(apt.id, "CANCELLED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
                           <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }}>💬</a>
-                        </div>
-                      )}
+                        </>)}
+                        {(apt.status === "COMPLETED" || apt.status === "CANCELLED") && (
+                          <button onClick={() => handleDeleteAppointment(apt)} style={{ padding: "8px 14px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>🗑 Excluir</button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
