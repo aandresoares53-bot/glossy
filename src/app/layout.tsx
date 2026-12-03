@@ -66,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   window.__pwaPrompt.userChoice.then(function() { banner.remove(); banner = null; });
                 });
                 document.getElementById('pwa-dismiss-btn').addEventListener('click', function() { banner.remove(); banner = null; });
+                setTimeout(function() { if (banner) { banner.remove(); banner = null; } }, 10000);
               }
             });
           })();
