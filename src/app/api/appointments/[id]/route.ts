@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sendPaymentConfirmation, sendCancellationNotice } from "@/lib/whatsapp";
+import { sendPaymentConfirmation, sendCancellationNotice, sendWhatsApp } from "@/lib/whatsapp";
 
 const VALID_STATUSES = new Set(["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]);
 
@@ -69,6 +69,24 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           where: { id: link.materialId },
           data: { quantity: { decrement: link.quantity } },
         });
+      }
+    }
+
+    // Loyalty points: +1 per completed appointment
+    if (appt.clientId) {
+      const updatedClient = await prisma.client.update({
+        where: { id: appt.clientId },
+        data: { loyaltyPoints: { increment: 1 } },
+      });
+      // Every 10 points = reward notification
+      if (updatedClient.loyaltyPoints > 0 && updatedClient.loyaltyPoints % 10 === 0 && appt.clientPhone) {
+        const studioName = appt.user?.studioName || appt.user?.name || "Studio";
+        sendWhatsApp(appt.clientPhone,
+          `🎉 *Parabéns, ${appt.clientName}!*\n\n` +
+          `Você completou ${updatedClient.loyaltyPoints} atendimentos no ${studioName}! 🌟\n\n` +
+          `Como presente de fidelidade, na sua próxima visita você ganha um *desconto especial*. 💅\n\n` +
+          `Obrigada pela sua confiança! 💗`
+        ).catch(console.error);
       }
     }
 

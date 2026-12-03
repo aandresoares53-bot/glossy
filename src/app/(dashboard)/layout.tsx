@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { checkSubscription } from "@/lib/subscription";
 import DashboardNav from "@/components/shared/DashboardNav";
 import TrialBanner from "@/components/shared/TrialBanner";
+import PushSetup from "@/components/shared/PushSetup";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -27,6 +28,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
         </main>
       </div>
+      <PushSetup />
       <style>{`
         @media (min-width: 768px) {
           .dashboard-main { padding-top: 0 !important; padding-left: 240px; }

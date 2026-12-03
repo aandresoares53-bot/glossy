@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 export default function ServicoForm({ label = "+ Novo serviço", serviceId, initial }: {
   label?: string;
   serviceId?: string;
-  initial?: { name: string; description: string; price: number; duration: number; active: boolean };
+  initial?: { name: string; description: string; price: number; duration: number; active: boolean; imageUrl?: string | null };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -18,6 +18,7 @@ export default function ServicoForm({ label = "+ Novo serviço", serviceId, init
     price: initial?.price?.toString() || "",
     duration: initial?.duration?.toString() || "60",
     active: initial?.active ?? true,
+    imageUrl: initial?.imageUrl || "",
   });
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -77,6 +78,13 @@ export default function ServicoForm({ label = "+ Novo serviço", serviceId, init
               <div>
                 <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 6 }}>Descrição</label>
                 <textarea name="description" value={form.description} onChange={handleChange} style={{ ...inp("desc"), resize: "none", height: 80 }} {...fp("desc")} placeholder="Descreva o serviço..." />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: "#7A6870", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 6 }}>Foto do serviço (URL)</label>
+                {form.imageUrl && (
+                  <img src={form.imageUrl} alt="Preview" style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                )}
+                <input name="imageUrl" value={form.imageUrl} onChange={handleChange} style={inp("imageUrl")} {...fp("imageUrl")} placeholder="https://... (link de imagem do Instagram, etc)" />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <div>

@@ -19,6 +19,8 @@ export default auth((req) => {
     pathname.startsWith("/api/reviews") ||
     pathname.startsWith("/avaliar/") ||
     pathname.startsWith("/cancelar/") ||
+    pathname.startsWith("/agenda/reagendar") ||
+    pathname.startsWith("/api/appointments/reschedule") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
     pathname === "/manifest.webmanifest" ||

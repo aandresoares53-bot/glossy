@@ -36,20 +36,23 @@ export async function sendWhatsApp(to: string, message: string) {
 }
 
 export async function sendAppointmentConfirmation({
-  clientName, clientPhone, serviceName, date, startTime, studioName,
+  clientName, clientPhone, serviceName, date, startTime, studioName, rescheduleLink, cancelLink,
 }: {
   clientName: string; clientPhone: string; serviceName: string;
   date: string; startTime: string; studioName: string;
+  rescheduleLink?: string; cancelLink?: string;
 }) {
-  await sendWhatsApp(clientPhone,
+  let msg =
     `✨ *Agendamento confirmado!*\n\n` +
     `Olá, *${clientName}*! Seu agendamento foi recebido com sucesso.\n\n` +
     `📋 *Serviço:* ${serviceName}\n` +
     `📅 *Data:* ${date}\n` +
     `🕐 *Horário:* ${startTime}\n` +
     `💅 *Studio:* ${studioName}\n\n` +
-    `Aguardamos você! 💗`
-  );
+    `Aguardamos você! 💗`;
+  if (rescheduleLink) msg += `\n\n📅 Reagendar: ${rescheduleLink}`;
+  if (cancelLink)     msg += `\n❌ Cancelar: ${cancelLink}`;
+  await sendWhatsApp(clientPhone, msg);
 }
 
 export async function sendPaymentConfirmation({

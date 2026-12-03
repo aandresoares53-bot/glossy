@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { formatCurrency, formatPhone } from "@/lib/utils";
 import { PixQrCode } from "./PixQrCode";
 
-type Service = { id: string; name: string; description: string | null; price: number; duration: number };
+type Service = { id: string; name: string; description: string | null; price: number; duration: number; imageUrl?: string | null };
 type WorkingHour = { dayOfWeek: number; startTime: string; endTime: string; lunchStart: string | null; lunchEnd: string | null };
 
 const STEPS = ["Serviço", "Data", "Horário", "Seus dados", "Confirmação", "Pagamento"];
@@ -148,12 +148,36 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
     const cleanPhone = nailDesignerPhone.replace(/\D/g, "");
     const waLink = cleanPhone ? `https://wa.me/55${cleanPhone}?text=${paidViaPix ? msgPix : msgNormal}` : null;
 
+    const rescheduleUrl = cancelToken && bookedId
+      ? `${typeof window !== "undefined" ? window.location.origin : ""}/agenda/reagendar?id=${bookedId}&token=${cancelToken}`
+      : null;
+
+    // Google Calendar link
+    const gcalStart = selectedDate && selectedTime ? (() => {
+      const [h, m] = selectedTime.split(":").map(Number);
+      const d = new Date(selectedDate);
+      d.setHours(h, m, 0, 0);
+      const end = new Date(d.getTime() + (selectedService?.duration ?? 60) * 60000);
+      const fmt = (dt: Date) => dt.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(selectedService!.name + " – " + nailDesignerName)}&dates=${fmt(d)}/${fmt(end)}&details=${encodeURIComponent("Agendamento via Glossy 💅")}`;
+    })() : null;
+
     const cancelBlock = cancelUrl && (
       <div style={{ marginTop: 20, padding: "14px 16px", background: "#FBF5F7", borderRadius: 14, border: "1px solid #EDD8DC" }}>
-        <p style={{ fontSize: "0.78rem", color: "#7A6870", margin: "0 0 8px", fontWeight: 600 }}>Precisa cancelar?</p>
-        <a href={cancelUrl} style={{ fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline", wordBreak: "break-all" }}>
-          Cancelar este agendamento
+        <p style={{ fontSize: "0.78rem", color: "#7A6870", margin: "0 0 8px", fontWeight: 600 }}>Gerenciar agendamento</p>
+        {rescheduleUrl && (
+          <a href={rescheduleUrl} style={{ display: "block", fontSize: "0.82rem", color: "#7B9EC9", textDecoration: "underline", marginBottom: 6 }}>
+            📅 Reagendar
+          </a>
+        )}
+        <a href={cancelUrl} style={{ display: "block", fontSize: "0.82rem", color: "#C97B8E", textDecoration: "underline" }}>
+          ❌ Cancelar este agendamento
         </a>
+        {gcalStart && (
+          <a href={gcalStart} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 6, fontSize: "0.82rem", color: "#4285F4", textDecoration: "underline" }}>
+            📆 Adicionar ao Google Calendar
+          </a>
+        )}
         <p style={{ fontSize: "0.72rem", color: "#C0AEB3", margin: "6px 0 0" }}>Guarde este link. Cancelamento com pelo menos 2h de antecedência.</p>
       </div>
     );
@@ -243,8 +267,8 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                 <button key={s.id} onClick={() => { setSelectedService(s); setStep(1); }}
                   style={{ background: isSelected ? "linear-gradient(135deg, #FEF0F3, #F9E8EC)" : "white", borderRadius: 20, padding: "18px 20px", textAlign: "left", cursor: "pointer", border: isSelected ? "2px solid #C97B8E" : "2px solid #F0E0E5", width: "100%", fontFamily: "inherit", boxShadow: isSelected ? "0 4px 20px rgba(201,123,142,0.2)" : "0 2px 10px rgba(0,0,0,0.04)", transition: "all 0.2s" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                    <div style={{ width: 54, height: 54, borderRadius: 16, background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0, border: "1px solid #EDD8DC" }}>
-                      {emoji}
+                    <div style={{ width: 54, height: 54, borderRadius: 16, background: "linear-gradient(135deg, #FEF0F3, #F9E8EC)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0, border: "1px solid #EDD8DC", overflow: "hidden" }}>
+                      {s.imageUrl ? <img src={s.imageUrl} alt={s.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} /> : emoji}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "1rem", marginBottom: 3 }}>{s.name}</div>

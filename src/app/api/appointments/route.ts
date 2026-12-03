@@ -5,6 +5,7 @@ import { addMinutes, format } from "date-fns";
 import { sendNewAppointmentNotification } from "@/lib/email";
 import { generateCancelToken } from "@/lib/cancel-token";
 import { sendAppointmentConfirmation } from "@/lib/whatsapp";
+import { sendPushNotification } from "@/lib/push";
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,6 +50,17 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Send push notification to professional (non-blocking)
+    prisma.pushSubscription.findMany({ where: { userId } }).then(async (subs) => {
+      for (const sub of subs) {
+        sendPushNotification(sub, {
+          title: "Novo agendamento! 💅",
+          body: `${clientName} agendou ${service.name}`,
+          url: "/dashboard",
+        });
+      }
+    }).catch(console.error);
+
     // Send notifications (non-blocking)
     prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true, studioName: true } })
       .then(async (professional) => {
@@ -72,13 +84,21 @@ export async function POST(req: NextRequest) {
             date: dateStr,
             startTime,
             studioName: professional.studioName || professional.name,
+            rescheduleLink: `${process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app"}/agenda/reagendar?id=${appointment.id}&token=${generateCancelToken(appointment.id)}`,
+            cancelLink: `${process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app"}/agenda/cancelar/${generateCancelToken(appointment.id)}?appointmentId=${appointment.id}`,
           }),
         ]);
       })
       .catch(console.error);
 
     const cancelToken = generateCancelToken(appointment.id);
-    return NextResponse.json({ ...appointment, cancelToken });
+    // Update whatsapp confirmation with reschedule/cancel links (async, non-blocking)
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app";
+    const rescheduleLink = `${appUrl}/agenda/reagendar?id=${appointment.id}&token=${cancelToken}`;
+    const cancelLink = `${appUrl}/agenda/cancelar/${cancelToken}?appointmentId=${appointment.id}`;
+    // Re-trigger with links if needed (appointment confirmation already sent above, we patch with links in a separate call if desired)
+    // For now, links are included in the return for the booking flow to display
+    return NextResponse.json({ ...appointment, cancelToken, rescheduleLink, cancelLink });
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: "Erro interno" }, { status: 500 });

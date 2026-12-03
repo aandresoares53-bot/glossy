@@ -15,7 +15,7 @@ type ServiceMaterial = {
 type UserMaterial = { id: string; name: string; unit: string; quantity: number };
 
 export default function ServicoCard({ service }: {
-  service: { id: string; name: string; description: string | null; price: number; duration: number; active: boolean };
+  service: { id: string; name: string; description: string | null; price: number; duration: number; active: boolean; imageUrl?: string | null };
 }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
@@ -97,7 +97,7 @@ export default function ServicoCard({ service }: {
             <button onClick={() => setShowMaterials(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 16, padding: 6 }} title="Materiais">
               🧴
             </button>
-            <ServicoForm serviceId={service.id} initial={{ name: service.name, description: service.description || "", price: service.price, duration: service.duration, active: service.active }} />
+            <ServicoForm serviceId={service.id} initial={{ name: service.name, description: service.description || "", price: service.price, duration: service.duration, active: service.active, imageUrl: service.imageUrl }} />
             <button onClick={handleDelete} disabled={deleting} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 16, padding: 6 }}>
               🗑
             </button>

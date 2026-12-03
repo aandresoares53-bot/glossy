@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatPhone } from "@/lib/utils";
 
 type Client = {
-  id: string; name: string; phone: string;
+  id: string; name: string; phone: string; loyaltyPoints?: number;
   _count: { appointments: number };
   appointments: { date: string | Date; service: { name: string } }[];
 };
@@ -117,6 +117,11 @@ export default function ClientesClient({ clients: initialClients }: { clients: C
               <div style={{ textAlign: "center", flexShrink: 0 }}>
                 <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700, color: "#C97B8E", fontSize: "1.3rem", lineHeight: 1 }}>{client._count.appointments}</div>
                 <div style={{ fontSize: "0.68rem", color: "#9B8A8F" }}>atend.</div>
+                {(client.loyaltyPoints ?? 0) > 0 && (
+                  <div style={{ marginTop: 4, fontSize: "0.68rem", background: "#FEF9C3", color: "#854D0E", borderRadius: 6, padding: "2px 6px", fontWeight: 700 }}>
+                    ⭐ {client.loyaltyPoints} pts
+                  </div>
+                )}
               </div>
               <button onClick={() => openHistorico(client)} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: "#FEF0F3", border: "none", cursor: "pointer", fontSize: 16, flexShrink: 0 }} title="Ver histórico">📋</button>
               <button onClick={() => openEdit(client)} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: 10, background: "#FBF5F7", border: "none", cursor: "pointer", fontSize: 16, flexShrink: 0 }} title="Editar">✏️</button>
