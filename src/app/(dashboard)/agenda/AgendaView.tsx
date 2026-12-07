@@ -32,7 +32,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [focused, setFocused] = useState<string | null>(null);
   const [reviewBanner, setReviewBanner] = useState<{ id: string; token: string } | null>(null);
   const [cancelledNotify, setCancelledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
-  const [completedNotify, setCompletedNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string; price: number } | null>(null);
+  const [completedNotify, setCompletedNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string; price: number; reviewToken?: string; appointmentId?: string } | null>(null);
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
   const [rescheduleForm, setRescheduleForm] = useState({ date: "", startTime: "" });
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
@@ -70,11 +70,13 @@ export default function AgendaView({ appointments, services }: { appointments: A
     }
     if (status === "COMPLETED") {
       const data = await res.json();
-      if (data.reviewToken) setReviewBanner({ id, token: data.reviewToken });
       if (apt) {
         const d = new Date(apt.date);
         const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-        setCompletedNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime, price: apt.price });
+        const reviewToken = data.reviewToken as string | undefined;
+        setCompletedNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime, price: apt.price, reviewToken, appointmentId: id });
+      } else if (data.reviewToken) {
+        setReviewBanner({ id, token: data.reviewToken });
       }
     }
     if (status === "CANCELLED" && apt) {
@@ -366,7 +368,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <a
-              href={`https://wa.me/55${completedNotify.clientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${completedNotify.clientName}! 💅\n\nSeu atendimento foi concluído com sucesso!\n\n✨ *${completedNotify.serviceName}*\n📅 ${completedNotify.dateStr.charAt(0).toUpperCase() + completedNotify.dateStr.slice(1)} às ${completedNotify.startTime}\n💰 Valor: ${formatCurrency(completedNotify.price)}\n\nObrigada pela preferência! Esperamos te ver em breve. 💗`)}`}
+              href={`https://wa.me/55${completedNotify.clientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${completedNotify.clientName}! 💅\n\nSeu atendimento foi concluído com sucesso!\n\n✨ *${completedNotify.serviceName}*\n📅 ${completedNotify.dateStr.charAt(0).toUpperCase() + completedNotify.dateStr.slice(1)} às ${completedNotify.startTime}\n💰 Valor: ${formatCurrency(completedNotify.price)}\n\nObrigada pela preferência! Esperamos te ver em breve. 💗${completedNotify.reviewToken && completedNotify.appointmentId ? `\n\n⭐ Sua opinião é muito importante! Avalie o atendimento:\n${typeof window !== "undefined" ? window.location.origin : ""}/avaliar/${completedNotify.reviewToken}?appointmentId=${completedNotify.appointmentId}` : ""}`)}`}
               target="_blank" rel="noopener noreferrer"
               onClick={() => setCompletedNotify(null)}
               style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px", borderRadius: 12, textDecoration: "none" }}>
