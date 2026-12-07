@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import { addMinutes, format } from "date-fns";
 import { sendNewAppointmentNotification } from "@/lib/email";
 import { generateCancelToken } from "@/lib/cancel-token";
-import { sendAppointmentConfirmation } from "@/lib/whatsapp";
 import { sendPushNotification } from "@/lib/push";
 
 export async function POST(req: NextRequest) {
@@ -66,28 +65,16 @@ export async function POST(req: NextRequest) {
       .then(async (professional) => {
         if (!professional) return;
         const dateStr = new Date(date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-        await Promise.allSettled([
-          sendNewAppointmentNotification({
-            professionalEmail: professional.email,
-            professionalName: professional.name,
-            clientName,
-            clientPhone,
-            serviceName: service.name,
-            date: dateStr,
-            startTime,
-            notes: clientNotes,
-          }),
-          sendAppointmentConfirmation({
-            clientName,
-            clientPhone,
-            serviceName: service.name,
-            date: dateStr,
-            startTime,
-            studioName: professional.studioName || professional.name,
-            rescheduleLink: `${process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app"}/agenda/reagendar?id=${appointment.id}&token=${generateCancelToken(appointment.id)}`,
-            cancelLink: `${process.env.NEXT_PUBLIC_APP_URL || "https://glossy-tau.vercel.app"}/agenda/cancelar/${generateCancelToken(appointment.id)}?appointmentId=${appointment.id}`,
-          }),
-        ]);
+        await sendNewAppointmentNotification({
+          professionalEmail: professional.email,
+          professionalName: professional.name,
+          clientName,
+          clientPhone,
+          serviceName: service.name,
+          date: dateStr,
+          startTime,
+          notes: clientNotes,
+        });
       })
       .catch(console.error);
 
