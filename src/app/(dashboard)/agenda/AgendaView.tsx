@@ -75,6 +75,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
         const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
         const reviewToken = data.reviewToken as string | undefined;
         setCompletedNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime, price: apt.price, reviewToken, appointmentId: id });
+        return; // refresh happens when banner is dismissed
       } else if (data.reviewToken) {
         setReviewBanner({ id, token: data.reviewToken });
       }
@@ -364,17 +365,17 @@ export default function AgendaView({ appointments, services }: { appointments: A
               <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>✅ Atendimento concluído!</div>
               <div style={{ color: "#9B8A8F", fontSize: "0.78rem", marginTop: 3 }}>Enviar confirmação para {completedNotify.clientName}?</div>
             </div>
-            <button onClick={() => setCompletedNotify(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 18, lineHeight: 1, padding: 0 }}>✕</button>
+            <button onClick={() => { setCompletedNotify(null); router.refresh(); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 18, lineHeight: 1, padding: 0 }}>✕</button>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <a
               href={`https://wa.me/55${completedNotify.clientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${completedNotify.clientName}! 💅\n\nSeu atendimento foi concluído com sucesso!\n\n✨ *${completedNotify.serviceName}*\n📅 ${completedNotify.dateStr.charAt(0).toUpperCase() + completedNotify.dateStr.slice(1)} às ${completedNotify.startTime}\n💰 Valor: ${formatCurrency(completedNotify.price)}\n\nObrigada pela preferência! Esperamos te ver em breve. 💗${completedNotify.reviewToken && completedNotify.appointmentId ? `\n\n⭐ Sua opinião é muito importante! Avalie o atendimento:\n${typeof window !== "undefined" ? window.location.origin : ""}/avaliar/${completedNotify.reviewToken}?appointmentId=${completedNotify.appointmentId}` : ""}`)}`}
               target="_blank" rel="noopener noreferrer"
-              onClick={() => setCompletedNotify(null)}
+              onClick={() => { setCompletedNotify(null); router.refresh(); }}
               style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px", borderRadius: 12, textDecoration: "none" }}>
               💬 Enviar pelo WhatsApp
             </a>
-            <button onClick={() => setCompletedNotify(null)} style={{ padding: "10px 16px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.82rem", cursor: "pointer", fontFamily: "inherit" }}>
+            <button onClick={() => { setCompletedNotify(null); router.refresh(); }} style={{ padding: "10px 16px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.82rem", cursor: "pointer", fontFamily: "inherit" }}>
               Não enviar
             </button>
           </div>
