@@ -32,6 +32,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
   const [focused, setFocused] = useState<string | null>(null);
   const [reviewBanner, setReviewBanner] = useState<{ id: string; token: string } | null>(null);
   const [cancelledNotify, setCancelledNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string } | null>(null);
+  const [completedNotify, setCompletedNotify] = useState<{ clientName: string; clientPhone: string; serviceName: string; dateStr: string; startTime: string; price: number } | null>(null);
   const [rescheduling, setRescheduling] = useState<Appointment | null>(null);
   const [rescheduleForm, setRescheduleForm] = useState({ date: "", startTime: "" });
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
@@ -70,6 +71,11 @@ export default function AgendaView({ appointments, services }: { appointments: A
     if (status === "COMPLETED") {
       const data = await res.json();
       if (data.reviewToken) setReviewBanner({ id, token: data.reviewToken });
+      if (apt) {
+        const d = new Date(apt.date);
+        const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+        setCompletedNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime, price: apt.price });
+      }
     }
     if (status === "CANCELLED" && apt) {
       const d = new Date(apt.date);
@@ -331,7 +337,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
                             <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #15803D, #166534)", color: "white", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 8px rgba(21,128,61,0.3)" }}>✅ Confirmar pagamento</button>
                           )}
                           <button onClick={() => { setRescheduling(apt); setRescheduleForm({ date: "", startTime: apt.startTime }); }} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FFF7ED", color: "#C2410C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>📅 Reagendar</button>
-                          <button onClick={() => updateStatus(apt.id, "COMPLETED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
+                          <button onClick={() => updateStatus(apt.id, "COMPLETED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
                           <button onClick={() => updateStatus(apt.id, "CANCELLED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
                           <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}?text=${encodeURIComponent(`Olá ${apt.clientName}! 💅 Lembrando do seu agendamento:\n\n✂️ ${apt.service.name}\n📅 ${new Date(apt.date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}\n⏰ ${apt.startTime}\n\nQualquer dúvida, estou à disposição! 🌸`)}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }} title="Enviar lembrete">📲</a>
                         </>)}
@@ -345,6 +351,31 @@ export default function AgendaView({ appointments, services }: { appointments: A
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── BANNER: Enviar confirmação de atendimento concluído ── */}
+      {completedNotify && (
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 80, background: "white", borderRadius: 20, padding: "16px 20px", border: "2px solid #25D366", boxShadow: "0 8px 32px rgba(37,211,102,0.2)", maxWidth: 460, width: "90%", display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <div style={{ fontWeight: 700, color: "#2D2A2B", fontSize: "0.9rem" }}>✅ Atendimento concluído!</div>
+              <div style={{ color: "#9B8A8F", fontSize: "0.78rem", marginTop: 3 }}>Enviar confirmação para {completedNotify.clientName}?</div>
+            </div>
+            <button onClick={() => setCompletedNotify(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#9B8A8F", fontSize: 18, lineHeight: 1, padding: 0 }}>✕</button>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a
+              href={`https://wa.me/55${completedNotify.clientPhone.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá ${completedNotify.clientName}! 💅\n\nSeu atendimento foi concluído com sucesso!\n\n✨ *${completedNotify.serviceName}*\n📅 ${completedNotify.dateStr.charAt(0).toUpperCase() + completedNotify.dateStr.slice(1)} às ${completedNotify.startTime}\n💰 Valor: ${formatCurrency(completedNotify.price)}\n\nObrigada pela preferência! Esperamos te ver em breve. 💗`)}`}
+              target="_blank" rel="noopener noreferrer"
+              onClick={() => setCompletedNotify(null)}
+              style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#25D366", color: "white", fontWeight: 700, fontSize: "0.85rem", padding: "10px", borderRadius: 12, textDecoration: "none" }}>
+              💬 Enviar pelo WhatsApp
+            </a>
+            <button onClick={() => setCompletedNotify(null)} style={{ padding: "10px 16px", borderRadius: 12, border: "1.5px solid #EDD8DC", background: "white", color: "#7A6870", fontWeight: 600, fontSize: "0.82rem", cursor: "pointer", fontFamily: "inherit" }}>
+              Não enviar
+            </button>
+          </div>
         </div>
       )}
 
