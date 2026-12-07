@@ -144,7 +144,8 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
     const cancelNote = cancelUrl ? `\n\n🔗 Link para cancelar (caso precise): ${cancelUrl}` : "";
 
     const msgNormal = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n\nAguardo confirmação! 💅${cancelNote}`);
-    const msgPix = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar e paguei o adiantamento via PIX. Seguem os dados:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n💰 Valor pago: ${formatCurrency(selectedService!.price)}\n\nSegue o comprovante do PIX! ✅${cancelNote}`);
+    const depositAmount = Math.round(selectedService!.price * 0.3 * 100) / 100;
+    const msgPix = encodeURIComponent(`Olá ${nailDesignerName}! Acabei de agendar e paguei o sinal via PIX. Seguem os dados:\n\n📋 Serviço: ${selectedService!.name}\n📅 Data: ${dateStr}\n⏰ Horário: ${selectedTime}\n👤 Nome: ${clientInfo.name}\n💰 Sinal pago (30%): ${formatCurrency(depositAmount)}\n\nSegue o comprovante do PIX! ✅${cancelNote}`);
     const cleanPhone = nailDesignerPhone.replace(/\D/g, "");
     const waLink = cleanPhone ? `https://wa.me/55${cleanPhone}?text=${paidViaPix ? msgPix : msgNormal}` : null;
 
@@ -553,16 +554,16 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
 
           {/* Valor card */}
           <div style={{ background: "linear-gradient(135deg, #C97B8E, #A85E72)", borderRadius: 20, padding: "24px", textAlign: "center", marginBottom: 16, color: "white" }}>
-            <div style={{ fontSize: "0.85rem", opacity: 0.85, marginBottom: 4 }}>Valor do adiantamento</div>
-            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: "2.2rem", fontWeight: 700 }}>{formatCurrency(selectedService!.price)}</div>
-            <div style={{ fontSize: "0.78rem", opacity: 0.75, marginTop: 4 }}>{selectedService!.name}</div>
+            <div style={{ fontSize: "0.85rem", opacity: 0.85, marginBottom: 4 }}>Sinal — 30% do serviço</div>
+            <div style={{ fontFamily: "'Playfair Display', serif", fontSize: "2.2rem", fontWeight: 700 }}>{formatCurrency(Math.round(selectedService!.price * 0.3 * 100) / 100)}</div>
+            <div style={{ fontSize: "0.78rem", opacity: 0.75, marginTop: 4 }}>{selectedService!.name} · total {formatCurrency(selectedService!.price)}</div>
           </div>
 
           {/* Aviso de adiantamento */}
           <div style={{ background: "#FFFBEB", borderRadius: 14, padding: "12px 16px", border: "1px solid #FDE68A", marginBottom: 16, display: "flex", gap: 10, alignItems: "flex-start" }}>
             <span style={{ fontSize: "1rem", flexShrink: 0 }}>💡</span>
             <p style={{ fontSize: "0.78rem", color: "#92400E", lineHeight: 1.5, margin: 0 }}>
-              Este valor é um <strong>adiantamento (sinal)</strong> para confirmar seu horário. O agendamento só será confirmado após o pagamento.
+              Este valor é um <strong>sinal de 30%</strong> para garantir seu horário. O restante ({formatCurrency(Math.round(selectedService!.price * 0.7 * 100) / 100)}) é pago no dia do atendimento.
             </p>
           </div>
 
@@ -570,7 +571,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
             <>
               {/* QR Code PIX */}
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
-                <PixQrCode pixKey={effectivePixKey} merchantName={nailDesignerName} amount={selectedService!.price} />
+                <PixQrCode pixKey={effectivePixKey} merchantName={nailDesignerName} amount={Math.round(selectedService!.price * 0.3 * 100) / 100} />
               </div>
 
               <div style={{ background: "white", borderRadius: 20, padding: "20px", border: "1px solid #F0E0E5", marginBottom: 16 }}>
@@ -583,7 +584,7 @@ export default function BookingFlow({ userId, services, workingHours, nailDesign
                 </div>
                 <p style={{ fontSize: "0.75rem", color: "#9B8A8F", marginTop: 10, lineHeight: 1.6 }}>
                   1. Escaneie o QR Code acima ou copie a chave PIX<br />
-                  2. Use o valor exato de {formatCurrency(selectedService!.price)}<br />
+                  2. Use o valor exato de {formatCurrency(Math.round(selectedService!.price * 0.3 * 100) / 100)}<br />
                   3. Após pagar, clique no botão abaixo para confirmar
                 </p>
               </div>
