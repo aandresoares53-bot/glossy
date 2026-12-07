@@ -10,6 +10,7 @@ const navItems = [
   { href: "/servicos", label: "Serviços", emoji: "✂️" },
   { href: "/clientes", label: "Clientes", emoji: "👥" },
   { href: "/estoque", label: "Estoque", emoji: "📦" },
+  { href: "/financeiro", label: "Financeiro", emoji: "💰" },
   { href: "/relatorios", label: "Relatórios", emoji: "📊" },
   { href: "/lista-espera", label: "Espera", emoji: "⏳" },
   { href: "/configuracoes", label: "Config.", emoji: "⚙️" },

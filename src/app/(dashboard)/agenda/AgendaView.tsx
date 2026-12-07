@@ -58,6 +58,24 @@ export default function AgendaView({ appointments, services }: { appointments: A
     setLocalAppointments(prev => prev.filter(a => a.id !== apt.id));
   }
 
+  function handleComplete(apt: Appointment) {
+    // Show WhatsApp banner immediately (synchronous — before any async call)
+    const d = new Date(apt.date);
+    const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    setCompletedNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime, price: apt.price, reviewToken: undefined, appointmentId: apt.id });
+    // Optimistic UI update
+    setLocalAppointments(prev => prev.map(a => a.id === apt.id ? { ...a, status: "COMPLETED" } : a));
+    // API call in background — update review token when available
+    fetch(`/api/appointments/${apt.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "COMPLETED" }) })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data?.reviewToken) {
+          setCompletedNotify(prev => prev ? { ...prev, reviewToken: data.reviewToken } : prev);
+        }
+      })
+      .catch(console.error);
+  }
+
   async function updateStatus(id: string, status: string, apt?: Appointment) {
     // Optimistic update — reflect change immediately
     setLocalAppointments(prev => prev.map(a => a.id === id ? { ...a, status } : a));
@@ -67,18 +85,6 @@ export default function AgendaView({ appointments, services }: { appointments: A
       // Revert on failure
       setLocalAppointments(prev => prev.map(a => a.id === id ? { ...a, status: apt?.status ?? a.status } : a));
       return;
-    }
-    if (status === "COMPLETED") {
-      const data = await res.json();
-      if (apt) {
-        const d = new Date(apt.date);
-        const dateStr = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-        const reviewToken = data.reviewToken as string | undefined;
-        setCompletedNotify({ clientName: apt.clientName, clientPhone: apt.clientPhone, serviceName: apt.service.name, dateStr, startTime: apt.startTime, price: apt.price, reviewToken, appointmentId: id });
-        return; // refresh happens when banner is dismissed
-      } else if (data.reviewToken) {
-        setReviewBanner({ id, token: data.reviewToken });
-      }
     }
     if (status === "CANCELLED" && apt) {
       const d = new Date(apt.date);
@@ -340,7 +346,7 @@ export default function AgendaView({ appointments, services }: { appointments: A
                             <button onClick={() => updateStatus(apt.id, "CONFIRMED")} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "linear-gradient(135deg, #15803D, #166534)", color: "white", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", boxShadow: "0 2px 8px rgba(21,128,61,0.3)" }}>✅ Confirmar pagamento</button>
                           )}
                           <button onClick={() => { setRescheduling(apt); setRescheduleForm({ date: "", startTime: apt.startTime }); }} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FFF7ED", color: "#C2410C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>📅 Reagendar</button>
-                          <button onClick={() => updateStatus(apt.id, "COMPLETED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
+                          <button onClick={() => handleComplete(apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#EFF6FF", color: "#1D4ED8", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✔ Concluir</button>
                           <button onClick={() => updateStatus(apt.id, "CANCELLED", apt)} style={{ flex: 1, padding: "8px", borderRadius: 10, border: "none", background: "#FEF2F2", color: "#B91C1C", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>✕ Cancelar</button>
                           <a href={`https://wa.me/55${apt.clientPhone.replace(/\D/g,"")}?text=${encodeURIComponent(`Olá ${apt.clientName}! 💅 Lembrando do seu agendamento:\n\n✂️ ${apt.service.name}\n📅 ${new Date(apt.date).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}\n⏰ ${apt.startTime}\n\nQualquer dúvida, estou à disposição! 🌸`)}`} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "8px 12px", borderRadius: 10, background: "#F0FDF4", color: "#15803D", textDecoration: "none", fontSize: "0.9rem" }} title="Enviar lembrete">📲</a>
                         </>)}
